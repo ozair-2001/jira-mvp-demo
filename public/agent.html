@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support queue (simulated Jira) · MVP</title>
+<style>
+  :root{--blue:#0c66e4;--ink:#172b4d;--mut:#626f86;--line:#dcdfe4;--bg:#f7f8f9;--p1:#c9372c;--p2:#e2740f;--p3:#1d7afc}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:#fff}
+  header{height:52px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 18px}
+  header b{font-size:15px}
+  .sim{background:#fff4d6;color:#7a5200;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:600}
+  .wrap{display:grid;grid-template-columns:200px 1fr 440px;height:calc(100vh - 52px)}
+  nav{background:var(--bg);border-right:1px solid var(--line);padding:14px}
+  nav div{padding:7px 10px;border-radius:4px;color:var(--mut)}
+  nav .on{background:#e9f2ff;color:var(--blue);font-weight:600}
+  .queue{overflow:auto;padding:16px 20px}
+  h2{margin:0 0 12px;font-size:20px}
+  table{width:100%;border-collapse:collapse}
+  th{text-align:left;color:var(--mut);font-weight:600;font-size:12px;padding:8px;border-bottom:2px solid var(--line)}
+  td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr.row{cursor:pointer}tr.row:hover{background:#f1f2f4}tr.sel{background:#e9f2ff}
+  .p{font-weight:700}.P1{color:var(--p1)}.P2{color:var(--p2)}.P3{color:var(--p3)}
+  .st{display:inline-block;border-radius:3px;padding:1px 6px;font-size:11px;font-weight:700;text-transform:uppercase;background:#dfe1e6;color:#44546f}
+  .st.Resolved{background:#dcfff1;color:#216e4e}.st.In{background:#e9f2ff;color:#0055cc}.st.Waiting{background:#fff7d6;color:#7f5f01}
+  .detail{border-left:1px solid var(--line);overflow:auto;padding:16px 20px}
+  .muted{color:var(--mut)}.small{font-size:12px}
+  pre{white-space:pre-wrap;font:inherit;background:var(--bg);border-radius:6px;padding:10px;margin:8px 0}
+  .c{border-radius:6px;padding:8px 10px;margin:8px 0;background:var(--bg)}
+  .c.sup{background:#e9f2ff}
+  textarea{width:100%;min-height:80px;font:inherit;padding:8px;border:1px solid #8590a2;border-radius:4px}
+  select,button{font:inherit;padding:6px 10px;border-radius:4px;border:1px solid var(--line);background:#fff;cursor:pointer}
+  button.pri{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:600}
+  .bar{display:flex;gap:8px;align-items:center;margin:10px 0}
+  .empty{color:var(--mut);padding:30px 0;text-align:center}
+</style>
+</head>
+<body>
+<header><b>Support agent queue</b><span class="muted">/ Merchant support</span><span class="sim">Simulates the Jira Service Management queue: no real Jira</span>
+  <span style="margin-left:auto" class="muted small">Agent: <select id="agent"><option>Sara</option><option>Hamza</option><option>Ozair</option></select></span></header>
+<div class="wrap">
+  <nav><div class="on">All open requests</div><div>Assigned to me</div><div>P1 urgent</div><div>Waiting for customer</div><div>Resolved</div></nav>
+  <section class="queue"><h2>All open requests</h2>
+    <table><thead><tr><th>Key</th><th>Summary</th><th>Reporter</th><th>Team</th><th>P</th><th>Reply by</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table>
+    <div id="empty" class="empty" hidden>No requests yet. Raise one from the merchant app.</div></section>
+  <section class="detail" id="detail"><p class="muted">Pick a request to see it.</p></section>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const api = async (p, opt = {}) => { const r = await fetch(p, { headers: { 'Content-Type': 'application/json' }, ...opt, body: opt.body && JSON.stringify(opt.body) });
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || r.statusText); return d; };
+const stc = (s) => (s || '').split(' ')[0];
+let sel = null;
+const busy = () => { const r = document.querySelector('#reply'); return r && (r.value || document.activeElement === r); };
+const STATUSES = ['Open', 'In progress', 'Waiting for customer', 'Waiting for support', 'Resolved'];
+
+async function loadQueue() {
+  try {
+    const { tickets } = await api('/api/agent/tickets');
+    $('#empty').hidden = tickets.length > 0;
+    $('#rows').innerHTML = tickets.map((t) => `<tr class="row ${t.key === sel ? 'sel' : ''}" data-k="${esc(t.key)}">
+      <td><b>${esc(t.key)}</b></td><td>${esc(t.summary)}<div class="small muted">${esc(t.category)} · ${esc(t.platform)} · ${esc(t.store)}</div></td>
+      <td>${esc(t.reporter)}</td><td class="small">${esc(t.team)}</td><td class="p ${t.priority}">${t.priority}</td><td class="small">${new Date(t.replyBy).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</td>
+      <td><span class="st ${stc(t.status)}">${esc(t.status)}</span></td></tr>`).join('');
+    document.querySelectorAll('tr.row').forEach((r) => r.onclick = () => { sel = r.dataset.k; loadQueue(); loadDetail(true); });
+  } catch (e) { $('#rows').innerHTML = `<tr><td colspan="7">${esc(e.message)}</td></tr>`; }
+}
+
+async function loadDetail(force) {
+  if (!sel || (!force && busy())) return;
+  const t = await api('/api/agent/tickets/' + sel);
+  $('#detail').innerHTML = `<div class="small muted">${esc(t.key)} · raised ${new Date(t.created).toLocaleString()}</div>
+    <h2 style="margin-top:4px">${esc(t.summary)}</h2>
+    <div class="bar"><select id="status">${STATUSES.map((s) => `<option ${s === t.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
+      <span class="p ${t.priority}">${t.priority}</span><span class="muted small">auto-set from impact · routed to ${esc(t.team)}</span></div>
+    <div class="small muted">Reporter: <b>${esc(t.reporter)}</b> (${esc(t.email)}), raised on their behalf by the portal</div>
+    <pre>${esc(t.description)}</pre>
+    ${t.attachments.length ? `<div class="small">📎 ${t.attachments.map(esc).join(', ')}</div>` : ''}
+    <h3 style="font-size:14px;margin:16px 0 4px">Activity</h3>
+    ${t.comments.map((c) => `<div class="c ${c.fromSupport ? 'sup' : ''}"><b>${esc(c.author)}</b> <span class="small muted">${new Date(c.created).toLocaleString()}</span><div style="white-space:pre-wrap">${esc(c.body)}</div></div>`).join('') || '<p class="muted small">No comments yet.</p>'}
+    <textarea id="reply" placeholder="Reply to customer"></textarea>
+    <div class="bar"><button class="pri" id="send">Reply to customer</button></div>`;
+  $('#status').onchange = async (e) => { await api(`/api/agent/tickets/${sel}/status`, { method: 'POST', body: { status: e.target.value } }); loadQueue(); };
+  $('#send').onclick = async () => {
+    const text = $('#reply').value.trim(); if (!text) return;
+    await api(`/api/agent/tickets/${sel}/comments`, { method: 'POST', body: { text, author: $('#agent').value } });
+    $('#reply').value = ''; loadDetail(true); loadQueue();
+  };
+}
+
+loadQueue(); setInterval(() => { loadQueue(); loadDetail(); }, 4000);
+</script>
+</body>
+</html>
