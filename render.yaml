@@ -1,0 +1,17 @@
+# Render Blueprint: one free web service running the demo on sample data (no Jira).
+# To use real Jira later, add JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN and ROUTES
+# as environment variables in the Render dashboard. Never commit them here.
+services:
+  - type: web
+    name: xstak-ticket-mvp
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/config
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: MODE
+        value: mock

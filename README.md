@@ -40,6 +40,16 @@ queue stands in for Jira. Data is kept in `data/mock-tickets.json`; delete that 
    shown as "added automatically". Type "payment failed at checkout": an article is suggested.
    Click **Store or checkout down** → summary is carried over → Send. Urgent (P1), reply within 30 minutes.
 
+## Deploy a shareable link (Render, free)
+
+1. Sign in at render.com with GitHub and allow it to see this repo.
+2. **New → Blueprint**, pick this repo, click **Apply**. `render.yaml` sets up a free web service on sample data.
+3. Open the `https://xstak-ticket-mvp-….onrender.com` link it gives you.
+
+The free plan sleeps after 15 minutes idle, so the first visit takes about a minute, and demo tickets reset
+when it restarts. Anyone with the link can open every page, including the agent queue, so share it only
+with your team. `MODE=mock` keeps it off Jira even if Jira variables are added by mistake; remove it to go live.
+
 ## Connect real Jira
 
 1. A **Jira Service Management** space (not a software or business space) where your account is an agent.

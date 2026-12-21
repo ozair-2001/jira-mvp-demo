@@ -1,0 +1,14 @@
+{
+  "name": "xstak-ticket-flow-mvp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "XStak merchant ticket flow MVP: Help Center, Get help panel inside OE, and JSM integration",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "discover": "node server.js --discover"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
