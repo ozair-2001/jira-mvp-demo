@@ -6,20 +6,57 @@
 <title>XStak OE · Get help (MVP)</title>
 <link rel="stylesheet" href="common.css">
 <style>
-  .app{display:grid;grid-template-columns:210px 1fr;min-height:100vh}
-  .sidebar{background:var(--ink);color:#c9c6dd;padding:18px 12px}
-  .sidebar h1{font-size:16px;color:#fff;margin:4px 8px 22px}
-  .sidebar a{display:block;padding:8px 10px;border-radius:7px;color:inherit;text-decoration:none;margin-bottom:2px;cursor:pointer}
-  .sidebar a.on{background:#2c2a45;color:#fff}
-  .content{padding:20px 28px}
-  .bar{display:flex;align-items:center;gap:12px;margin-bottom:18px}
-  .bar h2{margin:0;font-size:22px;flex:1}
-  .bar select{width:auto}
-  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-  .kpis .card{padding:14px 16px}.kpis b{display:block;font-size:22px;margin-top:4px}
-  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:16px}
-  th,td{text-align:left;padding:11px 14px;border-top:1px solid var(--line)}
-  th{background:#fbfaff;color:var(--mut);font-weight:600;border-top:0}
+  body{background:#f3f4f8}
+  .app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+  .sidebar{background:#000;color:#fff;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+  .brand{display:flex;align-items:center;gap:8px;padding:18px 18px 26px;font-size:24px;font-weight:700;letter-spacing:-.02em}
+  .brand sup{font-size:9px;font-weight:600}
+  .nav{flex:1;overflow:auto;padding:0 12px}
+  .nav a{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:6px;color:#fff;text-decoration:none;cursor:pointer;font-size:15px;margin-bottom:4px}
+  .nav a svg{width:17px;height:17px;flex:none}
+  .nav a .chev{margin-left:auto;opacity:.85;width:13px;height:13px}
+  .nav a:hover{background:#1c1c24}
+  .nav a.on{background:#7b5ce6}
+  .nav a.group{background:#2a2a33}
+  .nav a.sub{padding-left:40px}
+  .nav a.sub.on{background:#7b5ce6}
+  .legal{border-top:1px solid #2a2a33;padding:14px 18px;font-size:13px;line-height:1.7}
+  .legal a{color:#fff;text-decoration:none;margin-right:16px}
+  .top{height:56px;background:#fff;display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:0 22px;border-bottom:1px solid #eceef3}
+  .top select,.pill{border:1px solid #eceef3;border-radius:8px;background:#fff;padding:8px 12px;font:inherit;font-weight:500;color:var(--ink)}
+  .top select{width:auto}
+  .pill{display:inline-flex;align-items:center;gap:6px}
+  .iconbtn{width:38px;height:38px;border:1px solid #eceef3;border-radius:8px;background:#fff;display:grid;place-items:center}
+  .helpbtn{background:#7b5ce6;color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:600;display:inline-flex;gap:6px;align-items:center}
+  .helpbtn:hover{background:#6544d8}
+  .content{padding:34px 44px 60px;max-width:1240px}
+  .greet{display:flex;justify-content:space-between;align-items:flex-start}
+  .greet h2{margin:0;font-size:28px}
+  .date{background:#fff;border:1px solid #eceef3;border-radius:8px;padding:10px 16px;color:var(--mut);display:flex;gap:8px;align-items:center}
+  .sec{display:flex;align-items:center;gap:12px;margin:30px 0 16px;font-size:12px;font-weight:700;letter-spacing:.08em;color:#5f6170}
+  .sec::after{content:"";flex:1;height:1px;background:#e3e4ea}
+  .sumrow{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+  .sum{background:#fff;border-radius:10px;border-top:3px solid;padding:16px 18px;box-shadow:0 1px 3px rgba(20,20,40,.06)}
+  .sum .ic{width:44px;height:44px;border-radius:8px;display:grid;place-items:center;margin-bottom:12px}
+  .sum b{display:block;font-size:26px;line-height:1.1}
+  .sum span{color:#6b6d7c}
+  .lower{display:grid;grid-template-columns:1fr 330px;gap:24px}
+  .qa{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .q{background:#fff;border-radius:10px;padding:18px;display:flex;gap:16px;box-shadow:0 1px 3px rgba(20,20,40,.06);cursor:pointer;border:1px solid transparent}
+  .q:hover{border-color:#cfc4fb}
+  .q .ic{width:42px;height:42px;border-radius:8px;display:grid;place-items:center;flex:none;margin-top:12px}
+  .q b{font-size:17px;display:block}
+  .q span{color:#6b6d7c}
+  .acc{display:inline-flex;gap:4px;align-items:center;background:#e6f6ec;color:#1f7a4f;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600;margin-top:8px}
+  .alerts{background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(20,20,40,.06)}
+  .alerts h4{margin:0;padding:18px;border-bottom:1px solid #eceef3;display:flex;gap:8px;align-items:center;font-size:17px}
+  .alerts h4 i{font-style:normal;background:#7b5ce6;color:#fff;border-radius:50%;width:20px;height:20px;display:grid;place-items:center;font-size:11px}
+  .alert{padding:18px 18px 18px 36px;position:relative;color:#6b6d7c;line-height:1.7}
+  .alert::before{content:"";position:absolute;left:18px;top:26px;width:7px;height:7px;border-radius:50%;background:#7b5ce6}
+  .alert b{color:var(--ink);display:flex;justify-content:space-between;gap:8px}
+  .new{background:linear-gradient(90deg,#b8f3d6,#fff59d);color:#1d1d1d;border-radius:4px;padding:0 6px;font-size:12px}
+  .demo-home{left:auto;right:16px}
+  .open .demo-home{display:none}
   .scrim{position:fixed;inset:0;background:rgba(22,22,42,.3);display:none}
   .drawer{position:fixed;top:0;right:0;width:440px;max-width:100%;height:100vh;background:#fff;box-shadow:-10px 0 30px rgba(0,0,0,.12);transform:translateX(100%);transition:transform .2s;display:flex;flex-direction:column}
   .open .scrim{display:block}.open .drawer{transform:none}
@@ -40,8 +77,26 @@
 <script src="common.js"></script>
 <script>
 const { $, $$, esc, api, kb, debounce } = UI;
-const PAGES = { Dashboard: 'orders', Orders: 'orders', Products: 'store', Customers: 'customers', Payments: 'payments', Settings: 'access' };
-let cfg, pageName = 'Orders', store, view = 'home', openKey = null, draftQ = '';
+const NAV = [
+  ['Home', 'home', 'orders'], ['Dashboard', 'dash', 'orders', 'group'], ['Sales Information', null, 'orders', 'sub'], ['Analytics Dashboard', null, 'orders', 'sub'],
+  ['Orders', 'cart', 'orders', 'more'], ['Inventory Management', 'store', 'store', 'more'], ['Communications', 'doc', 'customers'], ['Reports', 'report', 'orders'],
+  ['PIM', 'list', 'store', 'more'], ['Utilities', 'tool', 'orders', 'more'], ['Settings', 'gear', 'access', 'more'],
+];
+const PAGES = Object.fromEntries(NAV.map(([n, , c]) => [n, c]));
+const I = {
+  home: '<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>', dash: '<circle cx="12" cy="12" r="9"/><path d="M12 12l4-4M7 15h2M15 15h2"/>',
+  cart: '<path d="M3 4h2l2.4 11h10.2L20 7H6.3"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',
+  store: '<path d="M4 9h16v11H4zM3 4h18l-1 5H4zM9 20v-6h6v6"/>', doc: '<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/>',
+  report: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/>',
+  tool: '<path d="M4 4h16v16H4zM9 8v8M15 8v8M7 11h4M13 14h4"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', truck: '<path d="M2 6h12v10H2zM14 9h4l3 3v4h-7"/><circle cx="6" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', chev: '<path d="m6 9 6 6 6-6"/>', bell: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/>',
+  cal: '<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>', globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  user: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3.5"/><path d="M5.5 19a7.5 7.5 0 0 1 13 0"/>', wms: '<path d="M3 21V9l9-5 9 5v12M7 21v-8h10v8"/>', sync: '<path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9M18 3v4h-4M6 21v-4h4"/>',
+};
+const icon = (k, color = 'currentColor', size = 18) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
+const LOGO = `<svg width="34" height="34" viewBox="0 0 34 34"><g transform="translate(17 17)">${[0, 45, 90, 135].map((r, i) => `<rect x="-4" y="-15" width="8" height="30" rx="2" fill="${['#7b5ce6', '#5b8def', '#a78bfa', '#4f46e5'][i]}" opacity=".9" transform="rotate(${r})"/>`).join('')}</g></svg>`;
+let cfg, pageName = 'Home', store, view = 'home', openKey = null, draftQ = '';
 
 async function boot() {
   cfg = await api('/api/config');
@@ -51,28 +106,45 @@ async function boot() {
 }
 
 function shell() {
+  const hour = new Date().getHours();
+  const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   $('#root').innerHTML = `<div class="app">
-    <aside class="sidebar"><h1>XStak OE</h1>${Object.keys(PAGES).map((p) => `<a data-p="${p}" class="${p === pageName ? 'on' : ''}">${p}</a>`).join('')}</aside>
-    <main class="content"><div class="bar"><h2>${esc(pageName)}</h2>
-      <select id="store">${cfg.me.stores.map((s) => `<option ${s === store ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
-      <span class="badge mode ${cfg.mode}">${cfg.mode === 'live' ? 'LIVE Jira' : 'Demo data'}</span>
-      <button class="helpbtn" id="help">? Get help</button>
-      <button class="link small" id="out">Sign out</button></div>
-      ${pageBody()}</main></div>
+    <aside class="sidebar"><div class="brand">${LOGO}XStak<sup>®</sup></div>
+      <nav class="nav">${NAV.map(([n, ic, , kind]) => `<a data-p="${esc(n)}" class="${kind === 'sub' ? 'sub' : ''} ${kind === 'group' ? 'group' : ''} ${n === pageName ? 'on' : ''}">
+        ${ic ? icon(ic) : ''}<span>${esc(n)}</span>${kind === 'more' ? `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">${I.chev}</svg>` : kind === 'group' ? `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" style="transform:rotate(180deg)">${I.chev}</svg>` : ''}</a>`).join('')}</nav>
+      <div class="legal">© 2026, XStak Inc.<br><a>Terms of Service</a><a>Privacy Policy</a></div></aside>
+    <div><div class="top">
+        <span class="badge mode ${cfg.mode}" style="margin-right:auto">${cfg.mode === 'live' ? 'LIVE Jira' : 'Demo data'}</span>
+        <select id="store" title="Store">${cfg.me.stores.map((x) => `<option ${x === store ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
+        <span class="pill">${icon('globe')}En</span>
+        <button class="iconbtn" title="Notifications">${icon('bell', '#111', 18)}</button>
+        <button class="helpbtn" id="help">? Get help</button>
+        <button class="iconbtn" id="out" title="${esc(cfg.me.name)} · sign out">${icon('user', '#111', 22)}</button></div>
+      <main class="content">${pageBody(hello)}</main></div></div>
     <div class="scrim" id="scrim"></div>
     <section class="drawer" aria-label="Get help"><div class="dh"><h3 id="dt">Get help</h3><button class="x" id="close" aria-label="Close">×</button></div><div class="db" id="db"></div></section>`;
   $$('[data-p]').forEach((a) => a.onclick = () => { pageName = a.dataset.p; shell(); });
+  $$('[data-q]').forEach((a) => a.onclick = () => { pageName = a.dataset.q; shell(); });
   $('#store').onchange = (e) => { store = e.target.value; };
   $('#help').onclick = () => { document.body.classList.add('open'); go('home'); };
   $('#close').onclick = $('#scrim').onclick = () => document.body.classList.remove('open');
   $('#out').onclick = async () => { await api('/api/logout', { method: 'POST' }); cfg.me = null; boot(); };
 }
-function pageBody() {
-  return `<div class="kpis"><div class="card"><span class="muted">Orders today</span><b>1,284</b></div><div class="card"><span class="muted">Revenue</span><b>PKR 4.2M</b></div>
-    <div class="card"><span class="muted">Pending fulfilment</span><b>96</b></div><div class="card"><span class="muted">Channel sync</span><b class="P2">2 delayed</b></div></div>
-    <table><tr><th>Order</th><th>Channel</th><th>Status</th><th>Total</th></tr>
-    <tr><td>#10241</td><td>Website</td><td>Not synced</td><td>PKR 12,450</td></tr><tr><td>#10240</td><td>Daraz</td><td>Paid</td><td>PKR 8,990</td></tr>
-    <tr><td>#10239</td><td>POS Dolmen Mall</td><td>Fulfilled</td><td>PKR 21,300</td></tr><tr><td>#10238</td><td>Website</td><td>Not synced</td><td>PKR 5,600</td></tr></table>`;
+function pageBody(hello) {
+  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const sums = [['cart', '#7b5ce6', '#efebff', 128, 'Total Orders'], ['clock', '#d9822b', '#fff4e5', 17, 'Pending Orders'], ['truck', '#3366cc', '#eaf1ff', 64, 'Dispatched'],
+    ['check', '#1f8a5b', '#e6f6ec', 41, 'Delivered'], ['x', '#d63b3b', '#fdecec', 6, 'Cancelled']];
+  const qa = [['Orders', 'Manage & track orders', 'cart', '#7b5ce6', '#efebff'], ['Inventory Management', 'Stock & locations', 'store', '#3366cc', '#eaf1ff'],
+    ['Reports', 'Sales & performance', 'report', '#1f8a5b', '#e6f6ec'], ['Settings', 'Configure your OMS', 'gear', '#5f6170', '#f1f1f4'],
+    ['Utilities', 'Warehouse management', 'wms', '#a855f7', '#f5ecff', 'WMS'], ['Communications', 'Channels & sync health', 'sync', '#0f9d8a', '#e3f7f4', 'Sync Status']];
+  return `<div class="greet"><div><h2>${hello}, ${esc(cfg.me.name)} 👋</h2><div class="muted">${pageName === 'Home' ? "Here's what's happening across your store today." : `You're on ${esc(pageName)}. Use Get help if something isn't working.`}</div></div>
+      <div class="date">${icon('cal')}${esc(today)}</div></div>
+    <div class="sec">TODAY'S SUMMARY</div>
+    <div class="sumrow">${sums.map(([ic, c, bg, n, l]) => `<div class="sum" style="border-top-color:${c}"><div class="ic" style="background:${bg}">${icon(ic, c, 24)}</div><b>${n}</b><span>${l}</span></div>`).join('')}</div>
+    <div class="lower"><div><div class="sec">QUICK ACCESS</div><div class="qa">${qa.map(([p, d, ic, c, bg, label]) => `<div class="q" data-q="${esc(p)}"><div class="ic" style="background:${bg}">${icon(ic, c, 22)}</div>
+        <div><b>${esc(label || p)}</b><span>${esc(d)}</span><br><span class="acc">✓ Access</span></div></div>`).join('')}</div></div>
+      <div><div class="sec">SYSTEM NOTIFICATIONS</div><div class="alerts"><h4>${icon('bell', '#111', 17)}Alerts &amp; Updates <i>1</i></h4>
+        <div class="alert"><b><span>In-Store Pickup module is now live in OE</span><span class="new">New</span></b>New Feature Enabled: You can now receive Pick Up from Store orders from Shopify and manage them directly in your OMS.<br>July 10, 2026</div></div></div></div>`;
 }
 
 function go(v, arg) { view = v; const el = $('#db');
