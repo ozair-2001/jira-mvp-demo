@@ -68,23 +68,13 @@
   .panel{background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(20,20,40,.06);padding:24px 26px}
   .panel+.panel{margin-top:16px}
   .panel h4{margin:0 0 12px;font-size:12px;letter-spacing:.08em;color:#5f6170}
-  .stepl{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;margin:24px 0 10px}
-  .panel>.stepl:first-child{margin-top:0}
-  .stepl .n{width:24px;height:24px;border-radius:50%;background:var(--brand-l);color:var(--brand);display:grid;place-items:center;font-size:12px;flex:none}
   .bigq{font-size:16px!important;padding:13px 14px!important}
   .fix{margin-top:10px;border:1px solid #e6e1fb;background:#faf8ff;border-radius:10px;padding:10px 14px}
   .fix b{font-size:11.5px;color:#5f6170;letter-spacing:.06em}
   .fix a{display:block;margin:5px 0;font-weight:500;text-decoration:none}.fix a:hover{text-decoration:underline}
-  .cats{display:flex;flex-wrap:wrap;gap:8px}
-  .cat{border:1px solid #dcdbe5;background:#fff;border-radius:999px;padding:8px 14px;font-weight:500;color:#2c2d38}
-  .cat:hover{border-color:var(--brand)}
-  .cat.on{background:var(--brand);border-color:var(--brand);color:#fff}
-  .imps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-  .imp{text-align:left;border:1.5px solid #e3e4ea;background:#fff;border-radius:10px;padding:14px;border-top:4px solid var(--c)}
-  .imp b{display:block;font-size:14px;margin-bottom:2px}.imp span{color:#6b6d7c;font-size:12.5px}
-  .imp .tag{display:inline-block;margin-top:8px;font-size:11.5px;font-weight:700;color:var(--c)}
-  .imp:hover{border-color:var(--c)}
-  .imp.on{border-color:var(--c);background:var(--bg-c);box-shadow:0 0 0 3px var(--bg-c)}
+  .fl{margin-top:18px}.panel>.fl:first-child{margin-top:0}
+  .fl>label{display:block;font-weight:600;margin-bottom:6px}
+  .sel2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .prio{margin-top:10px;font-size:13px;border-radius:8px;padding:8px 12px;background:#f4f3f9}
   .prio.P1{background:#fdecec}
   .more2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -99,7 +89,7 @@
   .mini:hover b{color:var(--brand)}
   .rt div{display:flex;justify-content:space-between;margin:7px 0}
   .full{max-width:860px}
-  @media (max-width:1100px){.hgrid{grid-template-columns:1fr}.imps{grid-template-columns:1fr}}
+  @media (max-width:1100px){.hgrid,.sel2,.more2{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -110,7 +100,7 @@
 const { $, $$, esc, api, kb, debounce } = UI;
 const NAV = [
   ['Home', 'home', 'orders'], ['Dashboard', 'dash', 'orders', 'group'], ['Sales Information', null, 'orders', 'sub'], ['Analytics Dashboard', null, 'orders', 'sub'],
-  ['Orders', 'cart', 'orders', 'more'], ['Inventory Management', 'store', 'store', 'more'], ['Communications', 'doc', 'customers'], ['Reports', 'report', 'orders'],
+  ['Orders', 'cart', 'orders', 'more'], ['Inventory Management', 'store', 'store', 'more'], ['Communications', 'doc', 'orders'], ['Reports', 'report', 'orders'],
   ['PIM', 'list', 'store', 'more'], ['Utilities', 'tool', 'orders', 'more'], ['Settings', 'gear', 'access', 'more'],
 ];
 const PAGES = Object.fromEntries(NAV.map(([n, , c]) => [n, c]));
@@ -131,9 +121,7 @@ const LOGO = `<svg width="34" height="34" viewBox="0 0 34 34"><g transform="tran
 let cfg, pageName = 'Home', store, lastResult = null, openKey = null;
 // Get help draft survives switching tabs, so nothing is typed twice.
 const draft = { q: '', cat: null, impact: null, desc: '', orders: '', files: [] };
-const CHIPS = [['orders', 'Orders & fulfilment'], ['payments', 'Payments & XPay'], ['store', 'Store & website'], ['customers', 'Customers & loyalty'],
-  ['access', 'Access & users'], ['billing', 'Billing'], ['question', 'Just a question'], ['feature', 'Feature idea']];
-const IMP_STYLE = { down: ['#d63b3b', '#fdecec'], some: ['#d9822b', '#fff4e5'], none: ['#3366cc', '#eaf1ff'] };
+const CHIPS = [['orders', 'Orders & fulfilment'], ['store', 'Inventory & products'], ['payments', 'Payments'], ['access', 'Access & users'], ['billing', 'Billing'], ['question', 'General question']];
 
 async function boot() {
   cfg = await api('/api/config');
@@ -193,7 +181,7 @@ function pageBody(hello) {
 // ---------- Get help: one full page inside OE ----------
 function helpHead(tab, extra = '') {
   return `<div class="crumbs"><a data-back>${esc(pageName)}</a> / Get help</div>
-    <div class="ph"><div><h2>Get help</h2><div class="muted">${extra || 'Tell us what\'s wrong in one go. Your store, account and page are added for you.'}</div></div>
+    <div class="ph"><div><h2>Get help</h2><div class="muted">${extra || 'Fill in the fields marked * and send. Your store, account and page are added for you.'}</div></div>
       <div class="tabs"><a href="#help" class="${tab === 'new' ? 'on' : ''}">New request</a><a href="#help/requests" class="${tab === 'list' ? 'on' : ''}" id="tab-list">My requests</a></div></div>`;
 }
 function wireHead() {
@@ -227,20 +215,21 @@ function newRequest(main) {
   const sla = cfg.sla;
   main.innerHTML = helpHead('new') + `<div class="hgrid" style="margin-top:24px">
     <div class="panel">
-      <div class="stepl"><span class="n">1</span>What's going on?</div>
-      <input id="q" class="bigq" maxlength="250" autocomplete="off" placeholder="e.g. Website orders aren't showing in OE since this morning" value="${esc(draft.q)}">
+      <div class="fl"><label for="q">Summary <span class="req">*</span></label>
+        <input id="q" class="bigq" maxlength="250" autocomplete="off" placeholder="e.g. Website orders aren't showing in OE since this morning" value="${esc(draft.q)}"></div>
       <div id="fix"></div>
-      <div class="stepl"><span class="n">2</span>What's it about?</div>
-      <div class="cats">${CHIPS.map(([id, l]) => `<button type="button" class="cat ${id === draft.cat ? 'on' : ''}" data-c="${id}">${esc(l)}</button>`).join('')}</div>
-      <div id="impwrap"><div class="stepl"><span class="n">3</span>How much is it hurting sales?</div>
-        <div class="imps">${Object.entries(cfg.impacts).map(([k, v]) => `<button type="button" class="imp ${k === draft.impact ? 'on' : ''}" data-i="${k}" style="--c:${IMP_STYLE[k][0]};--bg-c:${IMP_STYLE[k][1]}">
-          <b>${esc(v.short)}</b><span>${esc(v.hint)}</span><br><span class="tag">${esc(cfg.priorityLabels[v.priority])} · reply within ${esc(sla[v.priority])}</span></button>`).join('')}</div>
-        <div class="prio" id="prio"></div></div>
-      <div class="stepl"><span class="n" id="n4">4</span>Anything that helps us find it <span class="opt">(optional)</span></div>
-      <textarea id="desc" style="min-height:90px" placeholder="What did you try, what happened instead, and when did it start?">${esc(draft.desc)}</textarea>
-      <div class="more2" style="margin-top:10px"><input id="orders" placeholder="Order IDs or page link, e.g. #10234" value="${esc(draft.orders)}">
-        <div class="drop" id="drop"><b>📎 Screenshot</b> <span class="small muted">drag, paste or <button type="button" class="link" id="browse">browse</button></span>
-          <input type="file" id="files" multiple hidden><div class="chips" id="chips"></div></div></div>
+      <div class="fl"><label for="desc">Describe the issue <span class="req">*</span></label>
+        <textarea id="desc" style="min-height:110px" placeholder="What did you try, what happened instead, and when did it start?">${esc(draft.desc)}</textarea></div>
+      <div class="sel2">
+        <div class="fl"><label for="cat">Area <span class="req">*</span></label>
+          <select id="cat">${CHIPS.map(([id, l]) => `<option value="${id}" ${id === draft.cat ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
+        <div class="fl" id="impwrap"><label for="imp">Impact on sales <span class="req">*</span></label>
+          <select id="imp"><option value="" ${draft.impact ? '' : 'selected'} disabled>Select impact</option>${Object.entries(cfg.impacts).map(([k, v]) => `<option value="${k}" ${k === draft.impact ? 'selected' : ''}>${esc(v.short)}</option>`).join('')}</select></div>
+      </div>
+      <div class="prio" id="prio"></div>
+      <div class="more2" style="margin-top:16px"><div class="fl" style="margin:0"><label for="orders">Order IDs <span class="opt">(optional)</span></label><input id="orders" placeholder="e.g. #10234, #10241" value="${esc(draft.orders)}"></div>
+        <div class="fl" style="margin:0"><label>Screenshot <span class="opt">(optional)</span></label><div class="drop" id="drop"><span class="small muted">Drag, paste or <button type="button" class="link" id="browse">browse</button></span>
+          <input type="file" id="files" multiple hidden><div class="chips" id="chips"></div></div></div></div>
       <div class="auto"><span class="lbl">ADDED AUTOMATICALLY</span><span>Store <b class="js-store">${esc(store)}</b></span><span>Account <b>${esc(cfg.me.email)}</b></span>
         <span>Page <b>${esc(pageName)}</b></span><span>Browser and time</span></div>
       <div id="err"></div>
@@ -249,26 +238,25 @@ function newRequest(main) {
     <div><div class="panel"><h4>YOUR OPEN REQUESTS</h4><div id="mine"><span class="small muted">Loading…</span></div></div>
       <div class="panel rt"><h4>RESPONSE TIMES</h4><div><span>Store or checkout down</span><b class="P1">${esc(sla.P1)}</b></div>
         <div><span>Some orders affected</span><b class="P2">${esc(sla.P2)}</b></div><div><span>Not blocking sales</span><b class="P3">${esc(sla.P3)}</b></div>
-        <div class="small muted" style="margin-top:10px">Priority is set from your answer to step 3. You never have to pick it.</div></div></div></div>`;
+        <div class="small muted" style="margin-top:10px">Priority is set from the impact you pick. You never have to choose it.</div></div></div></div>`;
   wireHead();
 
   const kind = () => cfg.categories.find((c) => c.id === draft.cat).kind;
   const sync = () => {
     if ($('#err')) $('#err').innerHTML = '';
     const problem = kind() === 'problem';
-    $('#impwrap').style.display = problem ? '' : 'none';
-    $('#n4').textContent = problem ? '4' : '3';
+    $('#impwrap').style.visibility = problem ? '' : 'hidden';
     const p = problem ? (draft.impact ? cfg.impacts[draft.impact].priority : null) : 'P3';
     $('#prio').className = 'prio ' + (p || '');
-    $('#prio').innerHTML = p ? `This will go in as <b>${esc(cfg.priorityLabels[p])}</b>. First reply within ${esc(cfg.sla[p])}.` : 'Pick one and we set the priority for you.';
+    $('#prio').innerHTML = p ? `This will go in as <b>${esc(cfg.priorityLabels[p])}</b>. First reply within ${esc(cfg.sla[p])}.` : 'Priority is set from the impact you pick.';
     const send = $('#send');
     send.className = 'btn' + (p === 'P1' ? ' red' : '');
     send.textContent = p === 'P1' ? 'Send as urgent' : kind() === 'question' ? 'Send question' : kind() === 'feature' ? 'Send idea' : 'Send to support';
     $('#sendnote').textContent = p ? `${cfg.priorityLabels[p]} · goes to the ${teamName()} team` : '';
   };
   const teamName = () => { const c = cfg.categories.find((x) => x.id === draft.cat); return c.team || (cfg.platforms.find((x) => x.id === c.platform) || {}).team || 'support'; };
-  $$('.cat').forEach((b) => b.onclick = () => { draft.cat = b.dataset.c; $$('.cat').forEach((x) => x.classList.toggle('on', x === b)); sync(); });
-  $$('.imp').forEach((b) => b.onclick = () => { draft.impact = b.dataset.i; $$('.imp').forEach((x) => x.classList.toggle('on', x === b)); sync(); });
+  $('#cat').onchange = (e) => { draft.cat = e.target.value; sync(); };
+  $('#imp').onchange = (e) => { draft.impact = e.target.value; sync(); };
   sync();
 
   const showFix = debounce(async () => { if (!$('#q')) return; const arts = await kb(draft.q); if (!$('#fix')) return;
@@ -296,8 +284,9 @@ function newRequest(main) {
   $('#send').onclick = async () => {
     const err = (m) => { $('#err').innerHTML = `<div class="err">${esc(m)}</div>`; };
     const cat = cfg.categories.find((c) => c.id === draft.cat);
-    if (!draft.q.trim()) { $('#q').focus(); return err('Tell us in a line what is going on.'); }
-    if (cat.kind === 'problem' && !draft.impact) return err('Pick how much it is affecting sales, so we can set the priority.');
+    if (!draft.q.trim()) { $('#q').focus(); return err('Please add a summary.'); }
+    if (!draft.desc.trim()) { $('#desc').focus(); return err('Please describe the issue.'); }
+    if (cat.kind === 'problem' && !draft.impact) return err('Please pick the impact on sales, so we can set the priority.');
     const btn = $('#send'); btn.disabled = true; btn.textContent = 'Sending…';
     try {
       const files = await Promise.all(draft.files.map((f) => new Promise((res, rej) => {

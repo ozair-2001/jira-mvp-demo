@@ -38,7 +38,7 @@ queue stands in for Jira. Data is kept in `data/mock-tickets.json`; delete that 
    agent's status flips to "Waiting for support".
 7. **Inside OE** (`/oe.html`): already signed in. Open **Orders**, then **Get help** (top bar or sidebar).
    A full page opens with one form: type "orders not syncing" (articles are suggested), the area is
-   already set to Orders from the page you came from, pick **Store or checkout down** → the button turns
+   already set to Orders from the page you came from, pick **Store or checkout down** in the Impact dropdown → the button turns
    red, "Send as urgent". Details are optional. Urgent (P1), reply within 30 minutes. My requests and
    request detail are tabs on the same page.
 
