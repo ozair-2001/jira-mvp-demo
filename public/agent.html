@@ -34,9 +34,12 @@
   button.pri{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:600}
   .bar{display:flex;gap:8px;align-items:center;margin:10px 0}
   .empty{color:var(--mut);padding:30px 0;text-align:center}
-</style>
+  .demo-home{position:fixed;left:16px;bottom:16px;z-index:50;background:#fff;color:#4b32c3;border:1px solid #d9d4f5;border-radius:999px;padding:8px 14px;font:600 13px/1 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;text-decoration:none;box-shadow:0 4px 14px rgba(22,22,42,.15)}
+  .demo-home:hover{background:#4b32c3;color:#fff}
+  </style>
 </head>
 <body>
+<a class="demo-home" href="/" title="Back to the demo start page">← Back to start</a>
 <header><b>Support agent queue</b><span class="muted">/ Merchant support</span><span class="sim">Simulates the Jira Service Management queue: no real Jira</span>
   <span style="margin-left:auto" class="muted small">Agent: <select id="agent"><option>Sara</option><option>Hamza</option><option>Ozair</option></select></span></header>
 <div class="wrap">
