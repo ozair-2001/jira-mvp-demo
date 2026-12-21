@@ -294,12 +294,12 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/tickets' && req.method === 'POST') {
         const b = await body(req);
         const cat = CATEGORIES.find((c) => c.id === b.category);
-        if (!cat || !b.summary || !b.description || !b.platform) return json(res, 400, { error: 'Please fill in every required field.' });
+        if (!cat || !String(b.summary || '').trim() || !b.platform) return json(res, 400, { error: 'Please tell us what is going on.' });
         if (cat.kind === 'problem' && !IMPACTS[b.impact]) return json(res, 400, { error: 'Tell us whether this is stopping you from taking orders.' });
         // The store must be one of the signed-in merchant's own stores.
         const store = me.stores.includes(b.store) ? b.store : me.stores[0];
         const t = { name: me.name, email: me.email, store, platform: PLATFORMS.some((x) => x.id === b.platform) ? b.platform : 'NotSure', category: b.category,
-          impact: cat.kind === 'urgent' ? 'down' : cat.kind === 'problem' ? b.impact : null, summary: String(b.summary).slice(0, 250), description: String(b.description),
+          impact: cat.kind === 'urgent' ? 'down' : cat.kind === 'problem' ? b.impact : null, summary: String(b.summary).trim().slice(0, 250), description: String(b.description || '').trim() || '(No extra details given)',
           orderIds: b.orderIds || '', page: b.page || '', created: new Date().toISOString() };
         t.priority = priorityFor(t.category, t.impact);
         t.route = route(t.platform, t.category);

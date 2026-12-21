@@ -55,20 +55,51 @@
   .alert::before{content:"";position:absolute;left:18px;top:26px;width:7px;height:7px;border-radius:50%;background:#7b5ce6}
   .alert b{color:var(--ink);display:flex;justify-content:space-between;gap:8px}
   .new{background:linear-gradient(90deg,#b8f3d6,#fff59d);color:#1d1d1d;border-radius:4px;padding:0 6px;font-size:12px}
+  :root{--brand:#7b5ce6;--brand-d:#6544d8;--brand-l:#f1edff}
   .demo-home{left:auto;right:16px}
-  .open .demo-home{display:none}
-  .scrim{position:fixed;inset:0;background:rgba(22,22,42,.3);display:none}
-  .drawer{position:fixed;top:0;right:0;width:440px;max-width:100%;height:100vh;background:#fff;box-shadow:-10px 0 30px rgba(0,0,0,.12);transform:translateX(100%);transition:transform .2s;display:flex;flex-direction:column}
-  .open .scrim{display:block}.open .drawer{transform:none}
-  .dh{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
-  .dh h3{margin:0}
-  .x{background:none;border:0;font-size:22px;color:var(--mut)}
-  .db{padding:18px 20px;overflow:auto;flex:1}
-  .db .form h2,.db .conf h2,.db h2{font-size:18px}
-  .ctx{background:var(--brand-l);border-radius:10px;padding:10px 12px;font-size:13px}
-  .tryfirst h4{margin:16px 0 6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
-  .tryfirst a{display:block;margin:6px 0;text-decoration:none;font-weight:500}
-  .helpbtn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:600}
+  .nav .sep{border-top:1px solid #2a2a33;margin:10px 0}
+  .crumbs{font-size:13px;color:#6b6d7c;margin-bottom:6px}.crumbs a{color:#6b6d7c;text-decoration:none;cursor:pointer}.crumbs a:hover{color:var(--brand)}
+  .ph{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+  .ph h2{margin:0;font-size:28px}
+  .tabs{display:flex;gap:4px;background:#e9e8f0;border-radius:9px;padding:4px}
+  .tabs a{padding:7px 14px;border-radius:7px;color:#3d3f4c;font-weight:600;text-decoration:none;cursor:pointer}
+  .tabs a.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(20,20,40,.08)}
+  .hgrid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:24px;align-items:start}
+  .panel{background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(20,20,40,.06);padding:24px 26px}
+  .panel+.panel{margin-top:16px}
+  .panel h4{margin:0 0 12px;font-size:12px;letter-spacing:.08em;color:#5f6170}
+  .stepl{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;margin:24px 0 10px}
+  .panel>.stepl:first-child{margin-top:0}
+  .stepl .n{width:24px;height:24px;border-radius:50%;background:var(--brand-l);color:var(--brand);display:grid;place-items:center;font-size:12px;flex:none}
+  .bigq{font-size:16px!important;padding:13px 14px!important}
+  .fix{margin-top:10px;border:1px solid #e6e1fb;background:#faf8ff;border-radius:10px;padding:10px 14px}
+  .fix b{font-size:11.5px;color:#5f6170;letter-spacing:.06em}
+  .fix a{display:block;margin:5px 0;font-weight:500;text-decoration:none}.fix a:hover{text-decoration:underline}
+  .cats{display:flex;flex-wrap:wrap;gap:8px}
+  .cat{border:1px solid #dcdbe5;background:#fff;border-radius:999px;padding:8px 14px;font-weight:500;color:#2c2d38}
+  .cat:hover{border-color:var(--brand)}
+  .cat.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .imps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .imp{text-align:left;border:1.5px solid #e3e4ea;background:#fff;border-radius:10px;padding:14px;border-top:4px solid var(--c)}
+  .imp b{display:block;font-size:14px;margin-bottom:2px}.imp span{color:#6b6d7c;font-size:12.5px}
+  .imp .tag{display:inline-block;margin-top:8px;font-size:11.5px;font-weight:700;color:var(--c)}
+  .imp:hover{border-color:var(--c)}
+  .imp.on{border-color:var(--c);background:var(--bg-c);box-shadow:0 0 0 3px var(--bg-c)}
+  .prio{margin-top:10px;font-size:13px;border-radius:8px;padding:8px 12px;background:#f4f3f9}
+  .prio.P1{background:#fdecec}
+  .more2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  #drop{padding:10px 12px;text-align:left}
+  .auto{display:flex;flex-wrap:wrap;gap:6px 18px;background:#f7f7fa;border-radius:10px;padding:12px 14px;margin-top:24px;font-size:13px;color:#5f6170}
+  .auto b{color:var(--ink);font-weight:600}
+  .auto .lbl{width:100%;font-size:11px;font-weight:700;letter-spacing:.08em}
+  .send{display:flex;align-items:center;gap:14px;margin-top:20px;flex-wrap:wrap}
+  .send .btn{padding:12px 22px;font-size:15px}
+  .mini{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eceef3;background:none;padding:10px 0}
+  .mini b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mini:hover b{color:var(--brand)}
+  .rt div{display:flex;justify-content:space-between;margin:7px 0}
+  .full{max-width:860px}
+  @media (max-width:1100px){.hgrid{grid-template-columns:1fr}.imps{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -91,45 +122,57 @@ const I = {
   tool: '<path d="M4 4h16v16H4zM9 8v8M15 8v8M7 11h4M13 14h4"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', truck: '<path d="M2 6h12v10H2zM14 9h4l3 3v4h-7"/><circle cx="6" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/>',
   check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', chev: '<path d="m6 9 6 6 6-6"/>', bell: '<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/>',
   cal: '<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>', globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
   user: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3.5"/><path d="M5.5 19a7.5 7.5 0 0 1 13 0"/>', wms: '<path d="M3 21V9l9-5 9 5v12M7 21v-8h10v8"/>', sync: '<path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9M18 3v4h-4M6 21v-4h4"/>',
 };
 const icon = (k, color = 'currentColor', size = 18) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
 const LOGO = `<svg width="34" height="34" viewBox="0 0 34 34"><g transform="translate(17 17)">${[0, 45, 90, 135].map((r, i) => `<rect x="-4" y="-15" width="8" height="30" rx="2" fill="${['#7b5ce6', '#5b8def', '#a78bfa', '#4f46e5'][i]}" opacity=".9" transform="rotate(${r})"/>`).join('')}</g></svg>`;
-let cfg, pageName = 'Home', store, view = 'home', openKey = null, draftQ = '';
+let cfg, pageName = 'Home', store, lastResult = null, openKey = null;
+// Get help draft survives switching tabs, so nothing is typed twice.
+const draft = { q: '', cat: null, impact: null, desc: '', orders: '', files: [] };
+const CHIPS = [['orders', 'Orders & fulfilment'], ['payments', 'Payments & XPay'], ['store', 'Store & website'], ['customers', 'Customers & loyalty'],
+  ['access', 'Access & users'], ['billing', 'Billing'], ['question', 'Just a question'], ['feature', 'Feature idea']];
+const IMP_STYLE = { down: ['#d63b3b', '#fdecec'], some: ['#d9822b', '#fff4e5'], none: ['#3366cc', '#eaf1ff'] };
 
 async function boot() {
   cfg = await api('/api/config');
   if (!cfg.me) return UI.signIn($('#root'), cfg, { title: 'Sign in to XStak OE', note: 'This is the normal OE login. Simulated for the demo.', onDone: boot });
   store = store || cfg.me.stores[0];
-  shell();
+  render();
 }
+window.addEventListener('hashchange', () => cfg && cfg.me && render());
+const route = () => location.hash.replace(/^#/, '').split('/');
 
-function shell() {
+function render() {
+  const [r0] = route();
+  const onHelp = r0 === 'help';
   const hour = new Date().getHours();
   const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   $('#root').innerHTML = `<div class="app">
     <aside class="sidebar"><div class="brand">${LOGO}XStak<sup>®</sup></div>
-      <nav class="nav">${NAV.map(([n, ic, , kind]) => `<a data-p="${esc(n)}" class="${kind === 'sub' ? 'sub' : ''} ${kind === 'group' ? 'group' : ''} ${n === pageName ? 'on' : ''}">
-        ${ic ? icon(ic) : ''}<span>${esc(n)}</span>${kind === 'more' ? `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">${I.chev}</svg>` : kind === 'group' ? `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" style="transform:rotate(180deg)">${I.chev}</svg>` : ''}</a>`).join('')}</nav>
+      <nav class="nav">${NAV.map(([n, ic, , kind]) => `<a data-p="${esc(n)}" class="${kind === 'sub' ? 'sub' : ''} ${kind === 'group' ? 'group' : ''} ${!onHelp && n === pageName ? 'on' : ''}">
+        ${ic ? icon(ic) : ''}<span>${esc(n)}</span>${kind === 'more' ? `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">${I.chev}</svg>` : kind === 'group' ? `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" style="transform:rotate(180deg)">${I.chev}</svg>` : ''}</a>`).join('')}
+        <div class="sep"></div><a id="navhelp" class="${onHelp ? 'on' : ''}">${icon('help')}<span>Get help</span></a></nav>
       <div class="legal">© 2026, XStak Inc.<br><a>Terms of Service</a><a>Privacy Policy</a></div></aside>
     <div><div class="top">
         <span class="badge mode ${cfg.mode}" style="margin-right:auto">${cfg.mode === 'live' ? 'LIVE Jira' : 'Demo data'}</span>
         <select id="store" title="Store">${cfg.me.stores.map((x) => `<option ${x === store ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>
         <span class="pill">${icon('globe')}En</span>
         <button class="iconbtn" title="Notifications">${icon('bell', '#111', 18)}</button>
-        <button class="helpbtn" id="help">? Get help</button>
+        ${onHelp ? '' : '<button class="helpbtn" id="help">? Get help</button>'}
         <button class="iconbtn" id="out" title="${esc(cfg.me.name)} · sign out">${icon('user', '#111', 22)}</button></div>
-      <main class="content">${pageBody(hello)}</main></div></div>
-    <div class="scrim" id="scrim"></div>
-    <section class="drawer" aria-label="Get help"><div class="dh"><h3 id="dt">Get help</h3><button class="x" id="close" aria-label="Close">×</button></div><div class="db" id="db"></div></section>`;
-  $$('[data-p]').forEach((a) => a.onclick = () => { pageName = a.dataset.p; shell(); });
-  $$('[data-q]').forEach((a) => a.onclick = () => { pageName = a.dataset.q; shell(); });
-  $('#store').onchange = (e) => { store = e.target.value; };
-  $('#help').onclick = () => { document.body.classList.add('open'); go('home'); };
-  $('#close').onclick = $('#scrim').onclick = () => document.body.classList.remove('open');
-  $('#out').onclick = async () => { await api('/api/logout', { method: 'POST' }); cfg.me = null; boot(); };
+      <main class="content" id="main">${onHelp ? '' : pageBody(hello)}</main></div></div>`;
+  $$('[data-p]').forEach((a) => a.onclick = () => { pageName = a.dataset.p; location.hash = ''; render(); });
+  $$('[data-q]').forEach((a) => a.onclick = () => { pageName = a.dataset.q; render(); });
+  $('#store').onchange = (e) => { store = e.target.value; $$('.js-store').forEach((x) => x.textContent = store); };
+  const openHelp = () => { if (!draft.cat) draft.cat = PAGES[pageName] || 'orders'; location.hash = 'help'; };
+  if ($('#help')) $('#help').onclick = openHelp;
+  $('#navhelp').onclick = openHelp;
+  $('#out').onclick = async () => { await api('/api/logout', { method: 'POST' }); cfg.me = null; location.hash = ''; boot(); };
+  if (onHelp) helpPage();
 }
+
 function pageBody(hello) {
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const sums = [['cart', '#7b5ce6', '#efebff', 128, 'Total Orders'], ['clock', '#d9822b', '#fff4e5', 17, 'Pending Orders'], ['truck', '#3366cc', '#eaf1ff', 64, 'Dispatched'],
@@ -147,35 +190,130 @@ function pageBody(hello) {
         <div class="alert"><b><span>In-Store Pickup module is now live in OE</span><span class="new">New</span></b>New Feature Enabled: You can now receive Pick Up from Store orders from Shopify and manage them directly in your OMS.<br>July 10, 2026</div></div></div></div>`;
 }
 
-function go(v, arg) { view = v; const el = $('#db');
-  if (v === 'home') return panelHome(el);
-  if (v === 'form') { $('#dt').textContent = 'Get help';
-    return UI.reportForm(el, cfg, { category: arg, store, platform: 'OE', page: pageName, summary: draftQ, compact: true,
-      onCancel: () => go('home'), onDone: (r) => { draftQ = ''; UI.confirmation(el, r, { onView: (k) => go('detail', k), onBack: () => document.body.classList.remove('open'), backLabel: 'Close' }); } }); }
-  if (v === 'list') { $('#dt').textContent = 'Get help'; return UI.requests(el, { onOpen: (k) => go('detail', k), onNew: () => go('home') }); }
-  if (v === 'detail') { openKey = arg; return UI.detail(el, arg, cfg, { onBack: () => go('list') }); }
+// ---------- Get help: one full page inside OE ----------
+function helpHead(tab, extra = '') {
+  return `<div class="crumbs"><a data-back>${esc(pageName)}</a> / Get help</div>
+    <div class="ph"><div><h2>Get help</h2><div class="muted">${extra || 'Tell us what\'s wrong in one go. Your store, account and page are added for you.'}</div></div>
+      <div class="tabs"><a href="#help" class="${tab === 'new' ? 'on' : ''}">New request</a><a href="#help/requests" class="${tab === 'list' ? 'on' : ''}" id="tab-list">My requests</a></div></div>`;
+}
+function wireHead() {
+  $$('[data-back]').forEach((a) => a.onclick = () => { location.hash = ''; });
+  api('/api/tickets').then(({ tickets }) => { const n = tickets.filter((t) => !/resolved|done|closed/i.test(t.status)).length;
+    if ($('#tab-list') && n) $('#tab-list').textContent = `My requests (${n})`; }).catch(() => {});
 }
 
-async function panelHome(el) {
-  $('#dt').textContent = 'Get help';
-  el.innerHTML = `<div class="ctx">Signed in as <b>${esc(cfg.me.name)}</b><br>Store: <b>${esc(store)}</b> · Platform: OE · page: ${esc(pageName)}<br>
-      <span class="small muted">Added to your request automatically</span></div>
-    <div class="field"><label>What's going on?</label><input id="q" placeholder="e.g. orders not syncing" value="${esc(draftQ)}" autocomplete="off"></div>
-    <div class="tryfirst" id="try"></div>
-    <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:12px"><div class="small muted" style="margin-bottom:8px">Still stuck?</div>
-      <button class="btn block" id="rp">Report a problem</button>
-      <button class="btn redl block" id="urg" style="margin-top:8px">Store or checkout down</button>
-      <p style="text-align:center"><button class="link small" id="mine">See my open requests</button></p></div>`;
-  const show = debounce(async () => { if (!$('#q')) return; draftQ = $('#q').value; const arts = await kb(draftQ); if (!$('#try')) return;
-    $('#try').innerHTML = arts.length ? `<h4>Try these first</h4>${arts.map((a) => `<a href="#" onclick="return false">${esc(a)}</a>`).join('')}` : ''; });
-  $('#q').oninput = show; if (draftQ) show();
-  $('#rp').onclick = () => { draftQ = $('#q').value; go('form', PAGES[pageName]); };
-  $('#urg').onclick = () => { draftQ = $('#q').value; go('form', 'urgent'); };
-  $('#mine').onclick = () => go('list');
-  try { const { tickets } = await api('/api/tickets'); const open = tickets.filter((t) => !/resolved|done|closed/i.test(t.status)).length;
-    if ($('#mine')) $('#mine').textContent = `See my open requests (${open})`; } catch {}
+function helpPage() {
+  const [, sub, key] = route();
+  const main = $('#main');
+  if (sub === 'requests') {
+    main.innerHTML = helpHead('list') + '<div class="full" style="margin-top:24px"><div class="panel" id="hb"></div></div>'; wireHead();
+    return UI.requests($('#hb'), { onOpen: (k) => { location.hash = 'help/request/' + k; }, onNew: () => { location.hash = 'help'; } });
+  }
+  if (sub === 'request' && key) {
+    openKey = key;
+    main.innerHTML = helpHead('list') + '<div class="full" style="margin-top:24px"><div class="panel" id="hb"></div></div>'; wireHead();
+    return UI.detail($('#hb'), key, cfg, { onBack: () => { location.hash = 'help/requests'; } });
+  }
+  if (sub === 'done' && key && lastResult && lastResult.key === key) {
+    main.innerHTML = helpHead('new', 'Sent. Here\'s what happens next.') + '<div class="full" style="margin-top:24px"><div class="panel" id="hb"></div></div>'; wireHead();
+    return UI.confirmation($('#hb'), lastResult, { onView: (k) => { location.hash = 'help/request/' + k; }, onBack: () => { location.hash = ''; }, backLabel: 'Back to ' + pageName });
+  }
+  if (sub === 'done' && key) { location.hash = 'help/request/' + key; return; }
+  newRequest(main);
 }
-setInterval(() => { const el = $('#db'); if (view === 'detail' && el && document.body.classList.contains('open') && !UI.busy(el)) UI.detail(el, openKey, cfg, { onBack: () => go('list'), silent: true }); }, 5000);
+
+function newRequest(main) {
+  if (!draft.cat) draft.cat = PAGES[pageName] || 'orders';
+  const sla = cfg.sla;
+  main.innerHTML = helpHead('new') + `<div class="hgrid" style="margin-top:24px">
+    <div class="panel">
+      <div class="stepl"><span class="n">1</span>What's going on?</div>
+      <input id="q" class="bigq" maxlength="250" autocomplete="off" placeholder="e.g. Website orders aren't showing in OE since this morning" value="${esc(draft.q)}">
+      <div id="fix"></div>
+      <div class="stepl"><span class="n">2</span>What's it about?</div>
+      <div class="cats">${CHIPS.map(([id, l]) => `<button type="button" class="cat ${id === draft.cat ? 'on' : ''}" data-c="${id}">${esc(l)}</button>`).join('')}</div>
+      <div id="impwrap"><div class="stepl"><span class="n">3</span>How much is it hurting sales?</div>
+        <div class="imps">${Object.entries(cfg.impacts).map(([k, v]) => `<button type="button" class="imp ${k === draft.impact ? 'on' : ''}" data-i="${k}" style="--c:${IMP_STYLE[k][0]};--bg-c:${IMP_STYLE[k][1]}">
+          <b>${esc(v.short)}</b><span>${esc(v.hint)}</span><br><span class="tag">${esc(cfg.priorityLabels[v.priority])} · reply within ${esc(sla[v.priority])}</span></button>`).join('')}</div>
+        <div class="prio" id="prio"></div></div>
+      <div class="stepl"><span class="n" id="n4">4</span>Anything that helps us find it <span class="opt">(optional)</span></div>
+      <textarea id="desc" style="min-height:90px" placeholder="What did you try, what happened instead, and when did it start?">${esc(draft.desc)}</textarea>
+      <div class="more2" style="margin-top:10px"><input id="orders" placeholder="Order IDs or page link, e.g. #10234" value="${esc(draft.orders)}">
+        <div class="drop" id="drop"><b>📎 Screenshot</b> <span class="small muted">drag, paste or <button type="button" class="link" id="browse">browse</button></span>
+          <input type="file" id="files" multiple hidden><div class="chips" id="chips"></div></div></div>
+      <div class="auto"><span class="lbl">ADDED AUTOMATICALLY</span><span>Store <b class="js-store">${esc(store)}</b></span><span>Account <b>${esc(cfg.me.email)}</b></span>
+        <span>Page <b>${esc(pageName)}</b></span><span>Browser and time</span></div>
+      <div id="err"></div>
+      <div class="send"><button class="btn" id="send">Send to support</button><span class="small muted" id="sendnote"></span></div>
+    </div>
+    <div><div class="panel"><h4>YOUR OPEN REQUESTS</h4><div id="mine"><span class="small muted">Loading…</span></div></div>
+      <div class="panel rt"><h4>RESPONSE TIMES</h4><div><span>Store or checkout down</span><b class="P1">${esc(sla.P1)}</b></div>
+        <div><span>Some orders affected</span><b class="P2">${esc(sla.P2)}</b></div><div><span>Not blocking sales</span><b class="P3">${esc(sla.P3)}</b></div>
+        <div class="small muted" style="margin-top:10px">Priority is set from your answer to step 3. You never have to pick it.</div></div></div></div>`;
+  wireHead();
+
+  const kind = () => cfg.categories.find((c) => c.id === draft.cat).kind;
+  const sync = () => {
+    if ($('#err')) $('#err').innerHTML = '';
+    const problem = kind() === 'problem';
+    $('#impwrap').style.display = problem ? '' : 'none';
+    $('#n4').textContent = problem ? '4' : '3';
+    const p = problem ? (draft.impact ? cfg.impacts[draft.impact].priority : null) : 'P3';
+    $('#prio').className = 'prio ' + (p || '');
+    $('#prio').innerHTML = p ? `This will go in as <b>${esc(cfg.priorityLabels[p])}</b>. First reply within ${esc(cfg.sla[p])}.` : 'Pick one and we set the priority for you.';
+    const send = $('#send');
+    send.className = 'btn' + (p === 'P1' ? ' red' : '');
+    send.textContent = p === 'P1' ? 'Send as urgent' : kind() === 'question' ? 'Send question' : kind() === 'feature' ? 'Send idea' : 'Send to support';
+    $('#sendnote').textContent = p ? `${cfg.priorityLabels[p]} · goes to the ${teamName()} team` : '';
+  };
+  const teamName = () => { const c = cfg.categories.find((x) => x.id === draft.cat); return c.team || (cfg.platforms.find((x) => x.id === c.platform) || {}).team || 'support'; };
+  $$('.cat').forEach((b) => b.onclick = () => { draft.cat = b.dataset.c; $$('.cat').forEach((x) => x.classList.toggle('on', x === b)); sync(); });
+  $$('.imp').forEach((b) => b.onclick = () => { draft.impact = b.dataset.i; $$('.imp').forEach((x) => x.classList.toggle('on', x === b)); sync(); });
+  sync();
+
+  const showFix = debounce(async () => { if (!$('#q')) return; const arts = await kb(draft.q); if (!$('#fix')) return;
+    $('#fix').innerHTML = arts.length && draft.q.trim() ? `<div class="fix"><b>THESE MIGHT FIX IT RIGHT AWAY</b>${arts.map((a) => `<a href="#" onclick="return false">${esc(a)} →</a>`).join('')}</div>` : ''; });
+  $('#q').oninput = (e) => { draft.q = e.target.value; showFix(); }; if (draft.q) showFix();
+  $('#desc').oninput = (e) => { draft.desc = e.target.value; };
+  $('#orders').oninput = (e) => { draft.orders = e.target.value; };
+
+  const chips = () => { $('#chips').innerHTML = draft.files.map((f) => `<span class="chip">${esc(f.name)}</span>`).join(''); };
+  const addFiles = (list) => { for (const f of list) if (draft.files.length < 5) draft.files.push(f); chips(); };
+  chips();
+  const drop = $('#drop');
+  $('#browse').onclick = () => $('#files').click();
+  $('#files').onchange = (e) => addFiles(e.target.files);
+  drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('hover'); };
+  drop.ondragleave = () => drop.classList.remove('hover');
+  drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('hover'); addFiles(e.dataTransfer.files); };
+  main.onpaste = (e) => { if (e.clipboardData.files.length) addFiles(e.clipboardData.files); };
+
+  api('/api/tickets').then(({ tickets }) => { if (!$('#mine')) return; const open = tickets.filter((t) => !/resolved|done|closed/i.test(t.status)).slice(0, 4);
+    $('#mine').innerHTML = open.length ? open.map((t) => `<button class="mini" data-k="${esc(t.key)}"><b>${esc(t.summary)}</b><span class="small muted">${esc(t.key)} · <span class="${t.priority}">${t.priority}</span> · ${esc(t.status)}</span></button>`).join('')
+      + '<a href="#help/requests" class="small" style="font-weight:600">See all requests →</a>' : '<span class="small muted">Nothing open. 🎉</span>';
+    $$('.mini').forEach((b) => b.onclick = () => { location.hash = 'help/request/' + b.dataset.k; }); }).catch(() => {});
+
+  $('#send').onclick = async () => {
+    const err = (m) => { $('#err').innerHTML = `<div class="err">${esc(m)}</div>`; };
+    const cat = cfg.categories.find((c) => c.id === draft.cat);
+    if (!draft.q.trim()) { $('#q').focus(); return err('Tell us in a line what is going on.'); }
+    if (cat.kind === 'problem' && !draft.impact) return err('Pick how much it is affecting sales, so we can set the priority.');
+    const btn = $('#send'); btn.disabled = true; btn.textContent = 'Sending…';
+    try {
+      const files = await Promise.all(draft.files.map((f) => new Promise((res, rej) => {
+        if (f.size > 10e6) return rej(new Error(`${f.name} is over 10 MB`));
+        const r = new FileReader(); r.onload = () => res({ name: f.name, type: f.type, data: r.result.split(',')[1] }); r.onerror = rej; r.readAsDataURL(f);
+      })));
+      lastResult = await api('/api/tickets', { method: 'POST', body: { category: draft.cat, impact: cat.kind === 'problem' ? draft.impact : undefined, page: pageName, store,
+        platform: cat.platform, summary: draft.q.trim(), description: draft.desc.trim(), orderIds: draft.orders.trim(), files } });
+      Object.assign(draft, { q: '', cat: null, impact: null, desc: '', orders: '', files: [] });
+      location.hash = 'help/done/' + lastResult.key;
+    } catch (e) { btn.disabled = false; sync(); err(e.message); }
+  };
+}
+
+setInterval(() => { const [r0, sub] = route(); const el = $('#hb');
+  if (r0 === 'help' && sub === 'request' && el && !UI.busy(el)) UI.detail(el, openKey, cfg, { onBack: () => { location.hash = 'help/requests'; }, silent: true }); }, 5000);
 boot();
 </script>
 </body>

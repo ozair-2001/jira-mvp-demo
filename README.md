@@ -7,7 +7,7 @@ A working version of the proposal in *BRD XStak merchant ticket flow redesign* a
 | --- | --- | --- |
 | `/` | Launcher with the 7 → 6 → 2 step comparison | |
 | `/help.html` | **XStak Help Center** (Phases 1–2): problem tiles, urgent path, search, reply-time promise, guided form, confirmation, My requests | BR-01..BR-17 |
-| `/oe.html` | **Get help inside OE** (Phase 3): panel in the dashboard, already signed in, store/platform/page filled in, 2 steps | BR-18..BR-20 |
+| `/oe.html` | **Get help inside OE** (Phase 3): full Get help page inside the OE layout, already signed in, one form, store/account/page added automatically | BR-18..BR-20 |
 | `/agent.html` | **Support agent queue** (demo data only): what the support team receives | |
 
 ## Run it
@@ -36,9 +36,11 @@ queue stands in for Jira. Data is kept in `data/mock-tickets.json`; delete that 
    attachment, routed to a team, P1s on top. Reply as Sara.
 6. Back in the Help Center, **My requests** → the reply appears within 5 seconds. Reply back; the
    agent's status flips to "Waiting for support".
-7. **Inside OE** (`/oe.html`): already signed in. Click **Get help**: store, platform and page are
-   shown as "added automatically". Type "payment failed at checkout": an article is suggested.
-   Click **Store or checkout down** → summary is carried over → Send. Urgent (P1), reply within 30 minutes.
+7. **Inside OE** (`/oe.html`): already signed in. Open **Orders**, then **Get help** (top bar or sidebar).
+   A full page opens with one form: type "orders not syncing" (articles are suggested), the area is
+   already set to Orders from the page you came from, pick **Store or checkout down** → the button turns
+   red, "Send as urgent". Details are optional. Urgent (P1), reply within 30 minutes. My requests and
+   request detail are tabs on the same page.
 
 ## Deploy a shareable link (Render, free)
 
@@ -73,9 +75,9 @@ with your team. `MODE=mock` keeps it off Jira even if Jira variables are added b
 | BR-08/09/10 guided details | "What's happening?" prompts, order IDs field, drag/paste/browse screenshots |
 | BR-11/12/13 problem tiles, new types, urgent | 6 tiles + Ask a question + Request a feature; urgent banner → P1 |
 | BR-15 routing | Platform/category → team (demo) or service desk + request type (`ROUTES`, live) |
-| BR-16 article suggestions | Search, form sidebar and OE panel (small built-in article list for now) |
+| BR-16 article suggestions | Search, form sidebar and OE Get help page (small built-in article list for now) |
 | BR-17 confirmation | Ticket no., priority, first-reply-by time, next steps |
-| BR-18/19 OE panel, prefill | `/oe.html`: no sign-in, store/platform/page/email added automatically |
+| BR-18/19 OE Get help page, prefill | `/oe.html`: no sign-in, store/platform/page/email added automatically |
 | BR-20 articles + open requests | "Try these first" + "See my open requests (n)" |
 | BR-21 email fallback | Shown as the "Can't sign in? Email support" line; JSM's email channel does the rest |
 
