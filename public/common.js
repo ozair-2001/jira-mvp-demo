@@ -1,4 +1,4 @@
-// Shared pieces used by the Help Center (help.html) and the Get help page in the OMS (oe.html).
+// Shared pieces used by the OMS demo page (index.html).
 'use strict';
 const UI = (() => {
   const $ = (s, el = document) => el.querySelector(s);
@@ -20,7 +20,7 @@ const UI = (() => {
   const stc = (s) => esc((s || '').split(' ')[0]);
   const debounce = (fn, ms = 250) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
-  // ---- simulated sign-in (stands in for the JSM login on the portal, or the OMS login) ----
+  // ---- simulated sign-in (live mode only: stands in for the OMS login) ----
   function signIn(el, cfg, { title, note, onDone }) {
     el.innerHTML = `<div class="card signin"><h2>${esc(title)}</h2><div class="muted">${esc(note)}</div>
       ${cfg.merchants.map((m) => `<button class="who" data-e="${esc(m.email)}"><b>${esc(m.name)}</b><br>
@@ -40,92 +40,6 @@ const UI = (() => {
     d.onclose = () => d.remove();
     d.onclick = (e) => { if (e.target === d || e.target.closest('button')) d.close(); };
     document.body.append(d); d.showModal();
-  }
-
-  // ---- Report a problem / urgent / question / feature form (BR-04..BR-10, BR-12, BR-14) ----
-  const TITLES = { problem: 'Report a problem', urgent: 'Report an urgent issue', question: 'Ask a question', feature: 'Request a feature or integration' };
-  function reportForm(el, cfg, { category, store, summary, page, onCancel, onDone }) {
-    const cat = cfg.categories.find((c) => c.id === category);
-    const kind = cat.kind;
-    const pl = cfg.priorityLabels, sla = cfg.sla;
-    const descLabel = kind === 'question' ? 'Your question' : kind === 'feature' ? 'What would you like, and why?' : "What's happening?";
-    const descPh = kind === 'question' ? 'What are you trying to set up or understand?' : kind === 'feature'
-      ? 'What would you like to be able to do?\nWhy does it matter for your business?'
-      : 'What did you try to do?\nWhat happened instead?\nWhen did it start? Is it every time or some of the time?';
-    const files = [];
-    el.innerHTML = `<div class="form">
-      <div class="crumb"><a href="#home">Help Center</a> / ${esc(cat.label)}</div>
-      <h2>${esc(TITLES[kind])}</h2>
-      <div class="muted small">Takes about 2 minutes. The more detail you add, the fewer follow-up questions we'll need to ask.</div>
-      <div style="display:grid;grid-template-columns:1fr 260px;gap:24px;align-items:start">
-      <div>
-        <div class="grid2 field">
-          <div><label class="flabel" for="f-store">Which brand? <span class="req">*</span></label>
-            <select id="f-store">${cfg.me.stores.map((s) => `<option ${s === store ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>
-          <div><label class="flabel" for="f-page">Where in the OMS? <span class="opt">(if you know)</span></label>
-            <select id="f-page"><option value="">Not sure</option>${cat.pages.map((p) => `<option ${p === page ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></div>
-        </div>
-        ${kind === 'problem' ? `<div class="field"><label class="flabel">Is this stopping you from processing orders right now? <span class="req">*</span></label>
-          ${Object.entries(cfg.impacts).map(([k, v]) => `<label class="radio" data-k="${k}"><input type="radio" name="impact" value="${k}"><span><b>${esc(v.label)}</b><span class="small muted">${esc(v.hint)}</span></span></label>`).join('')}
-          <div class="pnote" id="f-pnote">Priority is set automatically from your answer. You don't need to choose it.</div></div>` : ''}
-        ${kind === 'urgent' ? `<div class="pnote urgent field">This goes straight to the urgent queue as <b>${esc(pl.P1)}</b>. First reply within ${esc(sla.P1)}.</div>` : ''}
-        <div class="field"><label>Summary <span class="req">*</span></label>
-          <input id="f-summary" maxlength="250" placeholder="${esc(cat.example)}" value="${esc(summary || '')}"></div>
-        <div class="field"><label>${esc(descLabel)} <span class="req">*</span></label><textarea id="f-desc" placeholder="${esc(descPh)}"></textarea></div>
-        ${kind === 'problem' || kind === 'urgent' ? `<div class="field"><label>Order IDs <span class="opt">(helps us find it fast)</span></label>
-          <input id="f-orders" placeholder="e.g. #10234, #10241"></div>` : ''}
-        <div class="field"><div class="drop" id="f-drop"><b>Add a screenshot or screen recording</b><br>
-          <span class="small muted">It's the quickest way for us to see the issue. Drag files here, paste, or <button type="button" class="link" id="f-browse">browse</button>.</span>
-          <input type="file" id="f-files" multiple hidden><div class="chips" id="f-chips"></div></div></div>
-        <div id="f-err"></div>
-        <div class="actions"><button class="btn ${kind === 'urgent' ? 'red' : ''}" id="f-send">Send request</button><button class="link" id="f-cancel">Cancel</button></div>
-      </div>
-      <aside class="side"><div class="kbbox"><h4>These might fix it</h4><div id="f-kb"><span class="small muted">Suggestions appear as you type your summary.</span></div></div>
-        <div class="kbbox rt"><h4>Response times</h4><div><span>Urgent</span><b>${esc(sla.P1)}</b></div><div><span>High</span><b>${esc(sla.P2)}</b></div><div><span>Normal</span><b>${esc(sla.P3)}</b></div></div></aside>
-      </div></div>`;
-
-    // impact → live priority note
-    $$('input[name=impact]', el).forEach((r) => r.onchange = () => {
-      $$('.radio', el).forEach((x) => x.classList.toggle('on', x.dataset.k === r.value));
-      const p = cfg.impacts[r.value].priority;
-      $('#f-pnote', el).innerHTML = `Priority will be set to <b class="${p}">${esc(pl[p])}</b> automatically. You don't need to choose it.`;
-    });
-    // knowledge base while typing (BR-16)
-    const showKb = debounce(async () => {
-      if (!$('#f-summary', el)) return;
-      const arts = await kb($('#f-summary', el).value);
-      if (!$('#f-kb', el)) return;
-      $('#f-kb', el).innerHTML = arts.length ? kbLinks(arts) : '<span class="small muted">No matching articles yet.</span>';
-      wireKb($('#f-kb', el), arts);
-    });
-    $('#f-summary', el).oninput = showKb; if (summary) showKb();
-    // attachments: drag, paste, browse (BR-10)
-    const addFiles = (list) => { for (const f of list) if (files.length < 5) files.push(f); $('#f-chips', el).innerHTML = files.map((f) => `<span class="chip">📎 ${esc(f.name)}</span>`).join(''); };
-    const drop = $('#f-drop', el);
-    $('#f-browse', el).onclick = () => $('#f-files', el).click();
-    $('#f-files', el).onchange = (e) => addFiles(e.target.files);
-    drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('hover'); };
-    drop.ondragleave = () => drop.classList.remove('hover');
-    drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('hover'); addFiles(e.dataTransfer.files); };
-    el.onpaste = (e) => { if (e.clipboardData.files.length) addFiles(e.clipboardData.files); };
-    $('#f-cancel', el).onclick = onCancel;
-    $('#f-send', el).onclick = async () => {
-      const err = (m) => { $('#f-err', el).innerHTML = `<div class="err">${esc(m)}</div>`; };
-      const impact = ($('input[name=impact]:checked', el) || {}).value;
-      const body = { category, impact,
-        store: $('#f-store', el).value, page: $('#f-page', el).value, source: 'Help Center',
-        summary: $('#f-summary', el).value.trim(), description: $('#f-desc', el).value.trim(), orderIds: ($('#f-orders', el) || {}).value?.trim() || '' };
-      if (kind === 'problem' && !impact) return err('Tell us whether this is stopping you from processing orders.');
-      if (!body.summary || !body.description) return err('Please add a summary and tell us what is happening.');
-      const btn = $('#f-send', el); btn.disabled = true; btn.textContent = 'Sending…';
-      try {
-        body.files = await Promise.all(files.map((f) => new Promise((res, rej) => {
-          if (f.size > 10e6) return rej(new Error(`${f.name} is over 10 MB`));
-          const r = new FileReader(); r.onload = () => res({ name: f.name, type: f.type, data: r.result.split(',')[1] }); r.onerror = rej; r.readAsDataURL(f);
-        })));
-        onDone(await api('/api/tickets', { method: 'POST', body }));
-      } catch (e) { err(e.message); btn.disabled = false; btn.textContent = 'Send request'; }
-    };
   }
 
   // ---- confirmation (BR-17) ----
@@ -185,5 +99,5 @@ const UI = (() => {
   }
   const busy = (el) => { const r = el.querySelector('#d-reply'); return r && (r.value || document.activeElement === r); };
 
-  return { $, $$, esc, api, when, kb, signIn, reportForm, confirmation, requests, detail, busy, debounce, kbLinks, wireKb };
+  return { $, $$, esc, api, when, kb, signIn, confirmation, requests, detail, busy, debounce, kbLinks, wireKb };
 })();

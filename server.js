@@ -19,7 +19,6 @@ const PRIORITY_NAMES = parseJson(process.env.PRIORITY_NAMES, { P1: 'Highest', P2
 const SLA_MINUTES = parseJson(process.env.SLA_MINUTES, { P1: 30, P2: 240, P3: 1440 });
 const PRIORITY_LABELS = { P1: 'Urgent (P1)', P2: 'High (P2)', P3: 'Normal (P3)' };
 const CREATE_CUSTOMERS = process.env.CREATE_CUSTOMERS === 'true';
-const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || 'support@xstak.com';
 const DEMO_MERCHANTS = parseJson(process.env.DEMO_MERCHANTS, [
   { name: 'Ayesha Khan', email: 'ayesha@demo-fashion.example', stores: ['Demo Fashion', 'Demo Fashion Kids', 'Demo Fashion UAE'] },
   { name: 'Bilal Ahmed', email: 'bilal@demo-retail.example', stores: ['Demo Retail'] },
@@ -33,7 +32,7 @@ const IMPACTS = {
   none: { label: 'No, orders are not affected', hint: 'A setting, a report, product data or a user account', short: 'Orders not affected', priority: 'P3' },
 };
 // The OMS menu, ticket areas and help articles live in oms.js.
-const { PAGES, CATEGORIES, KB, POPULAR, pagesFor } = require('./oms');
+const { PAGES, CATEGORIES, KB } = require('./oms');
 const PLATFORM = 'OE'; // Jira project key, and the platform part of the ROUTES keys
 const DEFAULT_TEAM = 'OMS engineering';
 
@@ -52,8 +51,7 @@ function route(platform, category) {
 }
 function priorityFor(category, impact) {
   const kind = (CATEGORIES.find((c) => c.id === category) || {}).kind;
-  if (kind === 'urgent') return 'P1';
-  if (kind === 'question' || kind === 'feature') return 'P3';
+  if (kind === 'question') return 'P3';
   return (IMPACTS[impact] || IMPACTS.none).priority;
 }
 function replyBy(created, priority) {
@@ -70,7 +68,7 @@ function buildDescription(t) {
     `OMS page: ${t.page || 'Not sure'}`,
     `Impact: ${(IMPACTS[t.impact] || {}).label || '-'}`,
     `Order IDs: ${t.orderIds || '-'}`,
-    `Raised from: ${t.source}`,
+    'Raised from: Get help in the OMS',
     `Priority (set automatically from impact): ${PRIORITY_LABELS[t.priority]}`,
     `First reply due: ${new Date(replyBy(t.created, t.priority)).toUTCString()}`,
   ].join('\n');
@@ -194,7 +192,8 @@ function mockComments(t) {
 const sessions = new Map();
 function session(req) {
   const m = /sid=([a-f0-9]+)/.exec(req.headers.cookie || '');
-  return m && sessions.get(m[1]);
+  // Demo data needs no sign-in: everyone is the first demo merchant.
+  return (m && sessions.get(m[1])) || (LIVE ? null : DEMO_MERCHANTS[0]);
 }
 
 // ---------- http ----------
@@ -205,7 +204,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/config' && req.method === 'GET') {
       return json(res, 200, { mode: LIVE ? 'live' : 'mock', site: LIVE ? BASE : null, merchants: DEMO_MERCHANTS.map(({ name, email, stores }) => ({ name, email, stores })),
         me: session(req) || null, omsPages: PAGES, defaultTeam: DEFAULT_TEAM,
-        categories: CATEGORIES.map((c) => ({ ...c, pages: pagesFor(c) })), impacts: IMPACTS, popular: POPULAR, supportEmail: SUPPORT_EMAIL,
+        categories: CATEGORIES, impacts: IMPACTS,
         sla: Object.fromEntries(Object.keys(SLA_MINUTES).map((k) => [k, slaText(k)])), priorityLabels: PRIORITY_LABELS });
     }
     if (p === '/api/login' && req.method === 'POST') {
@@ -227,37 +226,6 @@ const server = http.createServer(async (req, res) => {
       const hits = q.length < 3 ? [] : KB.filter((a) => score(a) > 0).sort((a, b) => score(b) - score(a)).slice(0, 3);
       return json(res, 200, { articles: hits.map(({ title, steps }) => ({ title, steps })) });
     }
-    if (p.startsWith('/api/agent/')) {
-      // Simulated Jira agent queue (mock mode only). In live mode agents use Jira itself.
-      if (LIVE) return json(res, 400, { error: 'Live mode: use the Jira queue instead.' });
-      const s = readStore();
-      if (p === '/api/agent/tickets' && req.method === 'GET') {
-        const rank = { P1: 0, P2: 1, P3: 2 };
-        const list = s.tickets.map((t) => ({ key: t.key, summary: t.summary, priority: t.priority, page: t.page, category: catLabel(t.category), replyBy: replyBy(t.created, t.priority),
-          reporter: t.name, email: t.email, store: t.store, created: t.created, status: mockStatus(t), team: teamFor(t) }))
-          .sort((a, b) => rank[a.priority] - rank[b.priority] || b.created.localeCompare(a.created));
-        return json(res, 200, { tickets: list });
-      }
-      const am = /^\/api\/agent\/tickets\/([A-Z0-9]+-\d+)(\/comments|\/status)?$/.exec(p);
-      const t = am && s.tickets.find((x) => x.key === am[1]);
-      if (!t) return json(res, 404, { error: 'Not found' });
-      if (!am[2] && req.method === 'GET') {
-        return json(res, 200, { key: t.key, summary: t.summary, priority: t.priority, status: mockStatus(t), reporter: t.name, email: t.email, team: teamFor(t),
-          created: t.created, description: buildDescription(t), attachments: t.attachments || [], comments: mockComments(t) });
-      }
-      const b = await body(req);
-      if (am[2] === '/comments' && req.method === 'POST') {
-        if (!b.text) return json(res, 400, { error: 'Empty reply' });
-        t.comments = t.comments || [];
-        t.comments.push({ author: (b.author || 'Sara') + ' (XStak Support)', fromSupport: true, body: b.text, created: new Date().toISOString() });
-        if (!t.status || t.status === 'Open') t.status = 'Waiting for customer';
-        writeStore(s); return json(res, 201, {});
-      }
-      if (am[2] === '/status' && req.method === 'POST') {
-        t.status = String(b.status || 'Open'); writeStore(s); return json(res, 200, {});
-      }
-      return json(res, 404, { error: 'Not found' });
-    }
     if (p.startsWith('/api/') && p !== '/api/kb') {
       const me = session(req);
       if (!me) return json(res, 401, { error: 'Not signed in' });
@@ -270,8 +238,8 @@ const server = http.createServer(async (req, res) => {
         // The brand must be one of the signed-in merchant's own brands.
         const store = me.stores.includes(b.store) ? b.store : me.stores[0];
         const t = { name: me.name, email: me.email, store, platform: PLATFORM, category: b.category,
-          impact: cat.kind === 'urgent' ? 'down' : cat.kind === 'problem' ? b.impact : null, summary: String(b.summary).trim().slice(0, 250), description: String(b.description || '').trim() || '(No extra details given)',
-          orderIds: b.orderIds || '', page: String(b.page || '').slice(0, 100), source: b.source === 'OMS' ? 'Get help in the OMS' : 'Help Center', created: new Date().toISOString() };
+          impact: cat.kind === 'problem' ? b.impact : null, summary: String(b.summary).trim().slice(0, 250), description: String(b.description || '').trim() || '(No extra details given)',
+          orderIds: b.orderIds || '', page: String(b.page || '').slice(0, 100), created: new Date().toISOString() };
         t.priority = priorityFor(t.category, t.impact);
         t.route = route(t.platform, t.category);
         const files = Array.isArray(b.files) ? b.files.slice(0, 5) : [];
@@ -327,6 +295,8 @@ const server = http.createServer(async (req, res) => {
       }
       return json(res, 404, { error: 'Not found' });
     }
+    // Links to the pages of the full demo now open the dashboard.
+    if (['/oe.html', '/help.html', '/agent.html'].includes(p)) { res.writeHead(302, { Location: '/' }); return res.end(); }
     return serveStatic(p, res);
   } catch (e) {
     console.error('[error]', e.message);

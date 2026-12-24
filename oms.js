@@ -52,31 +52,18 @@ const PAGES = [
   { name: 'User Management', group: 'Settings', area: 'access', actions: ['Create New User'], columns: ['Sr.No', 'Name', 'UserName/Email', 'Role', 'Status', 'Manage'] },
 ];
 
-// Ticket areas and request types. kind: problem | urgent | question | feature.
-// words = used to guess the area from what the merchant typed in search.
-// pages = extra pages to offer for an area, on top of the ones whose area matches.
+// Ticket areas offered on the Get help form. kind: problem (asks for the impact) | question.
 const CATEGORIES = [
-  { id: 'urgent', kind: 'urgent', label: 'All orders stopped', desc: 'Urgent: skip the queue', example: 'e.g. No new orders have come into the OMS since 9 am' },
-  { id: 'orders', kind: 'problem', label: 'Orders', desc: 'Missing orders, wrong status, editing, splitting, store pickup', example: 'e.g. Shopify orders are not showing in the OMS since this morning',
-    words: ['order', 'status', 'split', 'cancel', 'pickup', 'blacklist', 'missing', 'edit'], pages: [] },
-  { id: 'courier', kind: 'problem', label: 'Couriers & shipping', desc: 'Booking failed, tracking, city mapping, packaging slips, Shipper Advice', example: 'e.g. Courier booking fails for orders to one city',
-    words: ['courier', 'booking', 'booked', 'tracking', 'shipping', 'shipper', 'slip', 'airway', 'dispatch', 'deliver', 'rider'], pages: ['Order Management', 'Bulk Process Jobs', 'General'] },
-  { id: 'returns', kind: 'problem', label: 'Returns & refunds', desc: 'Returns, exchanges, return verification, pending refunds', example: 'e.g. A returned order is stuck in Return Verification',
-    words: ['return', 'refund', 'exchange', 'rma'], pages: ['Order Management'] },
-  { id: 'inventory', kind: 'problem', label: 'Inventory & prices', desc: 'Stock or price not updating, failed uploads, Sync POS, clusters', example: 'e.g. Quantity upload finished but stock did not change on Shopify',
-    words: ['stock', 'inventory', 'quantity', 'price', 'pos', 'cluster', 'sku', 'barcode', 'upload'], pages: ['Locations'] },
-  { id: 'products', kind: 'problem', label: 'Products (PIM)', desc: 'Product listing, categories, bundles, collections, attributes', example: 'e.g. New products are missing from Product Listing',
-    words: ['product', 'pim', 'categor', 'bundle', 'collection', 'attribute', 'catalog'], pages: [] },
-  { id: 'settings', kind: 'problem', label: 'Sales channels & settings', desc: 'Connecting a channel, locations, tags, assigning rules, delivery promise', example: 'e.g. New sales channel will not connect',
-    words: ['channel', 'shopify', 'daraz', 'woocommerce', 'magento', 'connect', 'location', 'tag', 'rule', 'setting', 'promise'], pages: [] },
-  { id: 'messages', kind: 'problem', label: 'Customer messages', desc: 'Email, WhatsApp, SMS and IVR messages about orders', example: 'e.g. Customers are not getting the Order Dispatch message',
-    words: ['whatsapp', 'sms', 'email', 'ivr', 'message', 'notification', 'template', 'communication'], pages: [] },
-  { id: 'reports', kind: 'problem', label: 'Reports & dashboards', desc: 'Wrong numbers, missing data, downloads not working', example: 'e.g. Order Dump is missing some orders from yesterday',
-    words: ['report', 'dump', 'dashboard', 'export', 'download', 'analytics', 'figure'], pages: [] },
-  { id: 'access', kind: 'problem', label: 'Users & access', desc: 'Adding users, roles, brand access, log-in problems', example: 'e.g. New user cannot see our brand after logging in', team: 'OMS support',
-    words: ['user', 'role', 'access', 'permission', 'login', 'log in', 'password', 'staff', 'admin'], pages: [] },
+  { id: 'orders', kind: 'problem', label: 'Orders', desc: 'Missing orders, wrong status, editing, splitting, store pickup', example: 'e.g. Shopify orders are not showing in the OMS since this morning' },
+  { id: 'courier', kind: 'problem', label: 'Couriers & shipping', desc: 'Booking failed, tracking, city mapping, packaging slips, Shipper Advice', example: 'e.g. Courier booking fails for orders to one city' },
+  { id: 'returns', kind: 'problem', label: 'Returns & refunds', desc: 'Returns, exchanges, return verification, pending refunds', example: 'e.g. A returned order is stuck in Return Verification' },
+  { id: 'inventory', kind: 'problem', label: 'Inventory & prices', desc: 'Stock or price not updating, failed uploads, Sync POS, clusters', example: 'e.g. Quantity upload finished but stock did not change on Shopify' },
+  { id: 'products', kind: 'problem', label: 'Products (PIM)', desc: 'Product listing, categories, bundles, collections, attributes', example: 'e.g. New products are missing from Product Listing' },
+  { id: 'settings', kind: 'problem', label: 'Sales channels & settings', desc: 'Connecting a channel, locations, tags, assigning rules, delivery promise', example: 'e.g. New sales channel will not connect' },
+  { id: 'messages', kind: 'problem', label: 'Customer messages', desc: 'Email, WhatsApp, SMS and IVR messages about orders', example: 'e.g. Customers are not getting the Order Dispatch message' },
+  { id: 'reports', kind: 'problem', label: 'Reports & dashboards', desc: 'Wrong numbers, missing data, downloads not working', example: 'e.g. Order Dump is missing some orders from yesterday' },
+  { id: 'access', kind: 'problem', label: 'Users & access', desc: 'Adding users, roles, brand access, log-in problems', example: 'e.g. New user cannot see our brand after logging in', team: 'OMS support' },
   { id: 'question', kind: 'question', label: 'General question', desc: 'How do I set something up?', example: 'e.g. How do I set order assigning rules by city?', team: 'OMS support' },
-  { id: 'feature', kind: 'feature', label: 'Request a feature or integration', desc: 'A new courier, sales channel or report', example: 'e.g. Add a new courier to our account' },
 ];
 
 // Help articles. Steps only describe what is on the OMS screen.
@@ -112,14 +99,5 @@ const KB = [
   { title: 'Block customers who keep cancelling COD orders', page: 'Blacklist Management', words: ['blacklist', 'block', 'cod', 'cancel', 'fraud', 'fake'],
     steps: ['Open Utilities > Blacklist Management.', 'Under Rules, pick a rule, for example "COD Cancelled orders".', 'Turn it on, fill in its settings and click Save.'] },
 ];
-const POPULAR = ['Order missing', 'Courier booking failed', 'Stock not updating', 'Add a user'];
 
-const pathOf = (p) => (p.group ? `${p.group} > ${p.name}` : p.name);
-// Pages a merchant can pick for an area: its own pages, plus the related ones.
-function pagesFor(category) {
-  const all = PAGES.filter((p) => p.name !== 'Home');
-  if (category.kind !== 'problem') return all.map(pathOf);
-  return all.filter((p) => p.area === category.id || category.pages.includes(p.name)).map(pathOf);
-}
-
-module.exports = { PAGES, CATEGORIES, KB, POPULAR, pathOf, pagesFor };
+module.exports = { PAGES, CATEGORIES, KB };
