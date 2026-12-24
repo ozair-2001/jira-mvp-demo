@@ -1,14 +1,21 @@
 # XStak OMS: Get help demo
 
 Shows how **Get help** could look inside the XStak OMS dashboard. The link opens straight on the dashboard,
-already signed in. A merchant opens Get help, fills in one form and sees when support will reply.
+already signed in. In Get help a merchant can report an issue, request a feature, see the product roadmap and follow
+their requests.
+
+The other side is the **team dashboard**, at its own address: add `/team` to the link. It shows support and management
+how the same tickets arrive: an overview, a list and board of issues, feature requests by stage, and the client roadmap.
 
 The OMS menu, pages, ticket areas and help articles all come from [`oms.js`](oms.js), written from a walk through
 the live OMS menus on 24 Dec 2026. When the OMS changes, update that file. It holds no real brand, customer or order data.
 
+- [`roadmap.js`](roadmap.js): the items on the client roadmap. **They are samples.** Put the real list there and set `SAMPLE` to `false` to remove the "Sample" marks.
+- [`sample-data.js`](sample-data.js): the made-up tickets both sides start with.
+
 ## The full version
 
-This is the simple version. The full demo, with the start page, the XStak Help Center and the support agent queue,
+This is the simple version. The first full demo, with the start page, the XStak Help Center and the older agent queue,
 is saved on the branch [`backup/full-demo-2026-12-24`](../../tree/backup/full-demo-2026-12-24).
 
 - To look at it: `git switch backup/full-demo-2026-12-24`, then `node server.js`.
@@ -26,20 +33,33 @@ node server.js           # open http://localhost:3000
 With the JIRA_ lines empty the app runs on **demo data**: nothing is sent to Jira. Data is kept in
 `data/mock-tickets.json`; delete that file to start fresh.
 
-## Demo script (about 2 minutes)
+## Demo script (about 4 minutes)
 
-1. Open the link: the OMS dashboard. Open **Orders > Order Management** in the menu.
-2. Click **Get help** (top bar or sidebar). The area is already set to Orders from the page you came from.
-3. Type "order missing" as the summary: help articles appear. Click one to read the steps.
-4. Describe the issue and pick **All orders stopped** as the impact. The button turns red, "Send as urgent".
-5. Send. The confirmation shows the ticket number, Urgent (P1) and a first-reply-by time.
-6. **View request**, or the **My requests** tab, shows the ticket and lets the merchant add a reply.
+Open the link in one tab and the same link with `/team` in a second tab.
+
+**Report an issue**
+
+1. Client tab: open **Orders > Order Management**, then **Get help**. The area is already set to Orders.
+2. Type "order missing" as the summary: help articles appear. Click one to read the steps.
+3. Describe the issue, pick **All orders stopped** as the impact and send. It goes in as Urgent (P1) with a first-reply time.
+4. Team tab: the ticket appears by itself under **Issues** within about 5 seconds. Open it, reply, change the status.
+5. Client tab: **My requests** shows the reply and the new status.
+
+**Request a feature**
+
+1. Client tab: **Get help > Request a feature**. Type "stock alert": it shows the matching roadmap item, so the client can
+   click **I want this** instead of asking again.
+2. Type something new, say why it is needed, pick the type and send. It starts as **Under review**.
+3. Team tab: **Feature requests**. Open it and set the status to **Coming soon**, then write the title and one line clients
+   will see and click **Add to roadmap**.
+4. Client tab: **Roadmap** now shows it, and the client's own request has moved to Coming soon.
+5. Setting **In development** moves it across. **Released** takes it off the roadmap.
 
 ## Deploy (Render, free)
 
 `render.yaml` sets up a free web service on sample data, and Render redeploys on every push to `main`.
 The free plan sleeps after 15 minutes idle, so the first visit takes about a minute, and demo tickets reset
-when it restarts. Anyone with the link can open it. `MODE=mock` keeps it off Jira even if Jira variables are
+when it restarts. Anyone with the link can open it, and `/team` has no sign-in either, so keep real data out. `MODE=mock` keeps it off Jira even if Jira variables are
 added by mistake; remove it to go live.
 
 ## Connect real Jira
@@ -53,6 +73,9 @@ added by mistake; remove it to go live.
 
 Merchant replies in live mode are posted by the token's account with the merchant's name in front,
 because the JSM API has no "comment on behalf of".
+
+Feature requests go to the `OE:feature` entry in `ROUTES` (or the default). The team dashboard is switched off in live mode,
+because the team would work in Jira. Roadmap votes are kept in this app's own file.
 
 ## Not in this demo
 

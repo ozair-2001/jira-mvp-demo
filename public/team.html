@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>XStak · Team dashboard (demo)</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  :root{--brand:#7b5ce6;--brand-d:#6544d8;--brand-l:#f1edff}
+  body{background:#f3f4f8}
+  [hidden]{display:none!important}
+  .app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+  .sidebar{background:#000;color:#fff;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+  .brand{display:flex;align-items:center;gap:8px;padding:18px 18px 4px;font-size:24px;font-weight:700;letter-spacing:-.02em}
+  .who2{padding:0 18px 22px;color:#b9b9c6;font-size:13px}
+  .nav{flex:1;padding:0 12px}
+  .nav a{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:6px;color:#fff;text-decoration:none;font-size:15px;margin-bottom:4px}
+  .nav a:hover{background:#1c1c24}.nav a.on{background:#7b5ce6}
+  .nav a b{margin-left:auto;font-size:12px;font-weight:700;background:rgba(255,255,255,.16);border-radius:999px;padding:1px 8px}
+  .legal{border-top:1px solid #2a2a33;padding:14px 18px;font-size:13px;color:#b9b9c6}
+  .bar{height:56px;background:#fff;display:flex;align-items:center;gap:12px;padding:0 28px;border-bottom:1px solid #eceef3}
+  .bar .me{margin-left:auto;display:flex;align-items:center;gap:8px;font-weight:600}
+  .av{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--brand-l);color:#4d32b8;font-size:12px;font-weight:700;flex:none}
+  .av.none{background:#eeeef2;color:#6b6d7c}
+  .content{padding:28px 32px 60px;max-width:1360px}
+  h1{margin:0;font-size:27px}
+  .head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+  .panel{background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(20,20,40,.06);padding:20px 22px;min-width:0}
+  .panel h3{margin:0;font-size:16px}.panel h3+.small{margin-bottom:14px}
+
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:18px}
+  .kpi{display:flex;flex-direction:column;text-align:left;border:1px solid transparent;background:#fff;border-radius:10px;padding:15px 16px;box-shadow:0 1px 3px rgba(20,20,40,.06);color:var(--ink)}
+  .kpi:hover{border-color:#cfc4fb}
+  .kpi span{display:block;color:var(--mut);font-size:13px}.kpi b{display:block;font-size:30px;line-height:1.2;margin:2px 0;font-weight:650}
+  .kpi small{display:block;color:var(--mut);font-size:12px}
+  .kpi small.bad{color:var(--red);font-weight:600}
+  .two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;margin-bottom:18px}
+
+  /* horizontal bars: one hue, value at the tip */
+  .hb{display:grid;grid-template-columns:minmax(110px,195px) 1fr;gap:0 12px;width:100%;border:0;background:none;padding:6px 6px 6px 0;text-align:left;border-radius:6px;color:var(--ink);align-items:center}
+  .hb:hover,.hb:focus-visible{background:#f7f6fc}
+  .hb .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hb .t{display:flex;align-items:center;gap:8px;border-left:1px solid #d9d9e2}
+  .hb i{display:block;height:14px;min-width:3px;border-radius:0 4px 4px 0;background:var(--brand)}
+  .hb em{font-style:normal;font-weight:600;font-variant-numeric:tabular-nums}
+  #tip{position:fixed;z-index:50;pointer-events:none;background:#16162a;color:#fff;border-radius:7px;padding:7px 10px;font-size:12.5px;line-height:1.45;max-width:260px;white-space:pre-line}
+
+  .rowbtn{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid #eceef3;background:none;padding:11px 0;color:var(--ink)}
+  .rowbtn:first-of-type{border-top:0}.rowbtn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rowbtn:hover b{color:var(--brand-d)}
+  .rowbtn .meta{grid-column:2/-1}
+
+  .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .filters select,.filters input{width:auto;padding:8px 10px}.filters select{max-width:158px}.filters input{flex:1;min-width:200px}
+  .seg{display:flex;background:#e9e8f0;border-radius:9px;padding:3px}
+  .seg button{border:0;background:none;padding:6px 14px;border-radius:7px;font-weight:600;color:#3d3f4c}.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(20,20,40,.08)}
+  .tbl{background:#fff;border-radius:10px;overflow-x:auto;box-shadow:0 1px 3px rgba(20,20,40,.06)}
+  table{width:100%;border-collapse:collapse}
+  th{text-align:left;padding:12px 14px;background:#f7f7fa;white-space:nowrap;font-size:13px}
+  td{padding:11px 14px;border-top:1px solid #eceef3;vertical-align:middle}
+  tbody tr{cursor:pointer}tbody tr:hover{background:#faf9ff}
+  td.key{white-space:nowrap}td.sum{min-width:220px}td.sum .small{display:block}
+  .nw{white-space:nowrap}
+  .late{color:var(--red);font-weight:600}
+  .pri{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:600}
+  .pri::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+
+  .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(178px,1fr);gap:12px;overflow-x:auto;align-items:start;padding-bottom:8px}
+  .lane{background:#ebeaf2;border-radius:10px;padding:12px}
+  .lane h3{margin:0 2px 10px;font-size:14px;display:flex;gap:7px}.lane h3 span{color:var(--mut)}
+  .tk{display:block;width:100%;text-align:left;border:1px solid transparent;background:#fff;border-radius:9px;padding:11px 12px;box-shadow:0 1px 2px rgba(20,20,40,.07);color:var(--ink);margin-bottom:9px}
+  .tk:hover{border-color:var(--brand)}.tk>b{display:block;font-weight:600;line-height:1.35;margin-bottom:5px}
+  .tk .ft{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
+  .votes{display:inline-flex;gap:5px;align-items:center;font-weight:600;font-size:13px}
+  .tag{background:var(--brand-l);color:#4d32b8;border-radius:5px;padding:1px 7px;font-size:11.5px;font-weight:600}
+  .empty{color:var(--mut);padding:26px;text-align:center}
+
+  .shade{position:fixed;inset:0;background:rgba(20,20,40,.35);z-index:20}
+  .drawer{position:fixed;z-index:21;top:0;right:0;bottom:0;width:min(560px,100vw);background:#fff;overflow:auto;padding:22px 26px 40px;box-shadow:-10px 0 40px rgba(20,20,40,.2)}
+  .drawer h2{margin:4px 0 2px;font-size:21px}
+  .drawer .x{float:right;width:34px;height:34px;border:1px solid var(--line);background:#fff;border-radius:8px;font-size:18px;line-height:1}
+  .drawer .grid2{margin-top:14px}.drawer .field{margin-top:14px}
+  .rbox{border:1px solid #d8cdfa;background:#faf8ff;border-radius:10px;padding:14px 16px;margin-top:16px}.rbox h4{margin:0 0 2px;font-size:15px}
+  .okmsg{color:var(--ok);font-weight:600}
+  @media (max-width:1180px){.kpis{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr}}
+  @media (max-width:760px){.app{grid-template-columns:1fr}.sidebar{position:static;height:auto}.kpis{grid-template-columns:1fr 1fr}.content{padding:20px 16px 50px}.bar{padding:0 16px}.legal{display:none}}
+</style>
+</head>
+<body>
+<div id="root"></div><div id="drawer"></div><div id="tip" hidden></div>
+<script src="common.js"></script>
+<script>
+const { $, $$, esc, api, when, isOpen, debounce } = UI;
+let B, last = '';                                // the board from the server, and its last copy as text
+const F = { q: '', status: 'open', priority: '', area: '', store: '', assignee: '', late: false, view: 'list' };
+const clearFilters = (x = {}) => Object.assign(F, { q: '', status: 'open', priority: '', area: '', store: '', assignee: '', late: false }, x);
+
+const issues = () => B.tickets.filter((t) => t.type === 'issue');
+const features = () => B.tickets.filter((t) => t.type === 'feature');
+const firstWord = (s) => esc(s.split(' ')[0]);
+const status = (s) => `<span class="st ${firstWord(s)}">${esc(s)}</span>`;
+const person = (a) => `<span class="nw"><span class="av ${a ? '' : 'none'}">${a ? esc(a[0]) : '–'}</span> ${a ? esc(a) : '<span class="muted">Nobody yet</span>'}</span>`;
+const pri = (t) => `<span class="pri ${t.priority}">${esc(t.priorityLabel)}</span>`;
+function span(ms) { const m = Math.max(1, Math.round(Math.abs(ms) / 60000)); return m < 60 ? `${m} min` : m < 2880 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} days`; }
+function firstReply(t) {
+  if (t.repliedAt) return `<span class="muted nw">Sent after ${span(new Date(t.repliedAt) - new Date(t.created))}</span>`;
+  if (t.status === 'Resolved') return '<span class="muted">-</span>';
+  const left = new Date(t.replyBy) - Date.now();
+  return left < 0 ? `<span class="late nw">Late by ${span(left)}</span>` : `<span class="nw">Due in ${span(left)}</span>`;
+}
+const votes = (n) => `<span class="votes" title="Clients who want this">▲ ${n}</span>`;
+
+const VIEWS = [['overview', 'Overview'], ['issues', 'Issues'], ['features', 'Feature requests'], ['roadmap', 'Client roadmap']];
+const route = () => { const [v, id] = location.hash.replace(/^#/, '').split('/'); return { view: VIEWS.some(([k]) => k === v) ? v : 'overview', id }; };
+const LOGO = `<svg width="34" height="34" viewBox="0 0 34 34"><g transform="translate(17 17)">${[0, 45, 90, 135].map((r, i) => `<rect x="-4" y="-15" width="8" height="30" rx="2" fill="${['#7b5ce6', '#5b8def', '#a78bfa', '#4f46e5'][i]}" opacity=".9" transform="rotate(${r})"/>`).join('')}</g></svg>`;
+
+async function load() { const b = await api('/api/team/board'); const s = JSON.stringify(b); const changed = s !== last; B = b; last = s; return changed; }
+
+function render() {
+  const { view } = route();
+  const n = { issues: issues().filter((t) => isOpen(t.status)).length, features: features().filter((t) => t.status === 'Under review').length };
+  $('#root').innerHTML = `<div class="app"><aside class="sidebar"><div class="brand">${LOGO}XStak</div><div class="who2">Team dashboard</div>
+      <nav class="nav">${VIEWS.map(([k, l]) => `<a href="#${k}" class="${k === view ? 'on' : ''}">${l}${n[k] ? `<b title="${k === 'issues' ? 'Open issues' : 'Waiting for review'}">${n[k]}</b>` : ''}</a>`).join('')}</nav>
+      <div class="legal">For XStak staff. The client side does not link here.</div></aside>
+    <div><div class="bar"><span class="badge mode">Demo data: every ticket is made up</span><a href="/" target="_blank" class="small" style="font-weight:600">Open the client view ↗</a>
+        <span class="me"><span class="av">${esc(B.me[0])}</span>${esc(B.me)}</span></div>
+      <main class="content" id="main"></main></div></div>`;
+  ({ overview, issues: issuesView, features: featuresView, roadmap: roadmapView })[view]($('#main'));
+}
+
+// ---------- overview ----------
+function bars(el, rows, onClick) {
+  const max = Math.max(1, ...rows.map((r) => r.n));
+  el.innerHTML = rows.length ? rows.map((r, i) => `<button class="hb" data-i="${i}" data-tip="${esc(r.tip)}"><span class="n">${esc(r.label)}</span><span class="t"><i style="width:${(r.n / max) * 82}%"></i><em>${r.n}</em></span></button>`).join('') : '<div class="empty">Nothing open.</div>';
+  $$('.hb', el).forEach((b) => b.onclick = () => onClick(rows[b.dataset.i]));
+}
+function tally(list, by, label) {
+  const m = new Map(); list.forEach((t) => { const k = t[by]; if (!m.has(k)) m.set(k, []); m.get(k).push(t); });
+  return [...m].map(([id, ts]) => { const p1 = ts.filter((t) => t.priority === 'P1').length, late = ts.filter((t) => t.overdue).length;
+    return { id, label: label(ts[0]), n: ts.length, tip: `${label(ts[0])}\n${ts.length} open${p1 ? `, ${p1} urgent` : ''}${late ? `\n${late} waiting too long for a first reply` : ''}` }; }).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
+}
+function overview(main) {
+  const all = issues(), open = all.filter((t) => isOpen(t.status)), late = open.filter((t) => t.overdue), wait = open.filter((t) => t.status === 'Waiting for customer');
+  const urgent = open.filter((t) => t.priority === 'P1'), review = features().filter((t) => t.status === 'Under review');
+  const replied = all.filter((t) => t.repliedAt), onTime = replied.filter((t) => t.repliedAt <= t.replyBy);
+  const due = all.filter((t) => t.repliedAt || t.overdue);
+  const go = (x) => { clearFilters(x); location.hash = 'issues'; };
+  const tiles = [
+    ['Open issues', open.length, `${open.filter((t) => !t.assignee).length} not assigned`, '', () => go({})],
+    ['Urgent (P1)', urgent.length, 'All orders stopped', '', () => go({ priority: 'P1' })],
+    ['First reply late', late.length, late.length ? 'Needs a reply now' : 'All on time', late.length ? 'bad' : '', () => go({ late: true })],
+    ['Waiting for customer', wait.length, 'We asked them something', '', () => go({ status: 'Waiting for customer' })],
+    ['First replies on time', due.length ? Math.round((onTime.length / due.length) * 100) + '%' : '-', `${onTime.length} of ${due.length} issues`, '', () => go({ status: 'all' })],
+    ['Features to review', review.length, `${features().length} requests in total`, '', () => { location.hash = 'features'; }],
+  ];
+  main.innerHTML = `<div class="head"><div><h1>Overview</h1><div class="muted">What clients reported and asked for, across all brands.</div></div></div>
+    <div class="kpis">${tiles.map(([l, v, s, c], i) => `<button class="kpi" data-i="${i}"><span>${l}</span><b>${v}</b><small class="${c}">${esc(s)}</small></button>`).join('')}</div>
+    <div class="two"><div class="panel"><h3>Needs attention first</h3><div class="small muted">Urgent issues, then late first replies, then anything nobody has picked up</div><div id="att"></div></div>
+      <div class="panel"><h3>Open issues by area</h3><div class="small muted">Click a bar to see them</div><div id="c-area"></div></div></div>
+    <div class="two"><div class="panel"><h3>Most wanted features</h3><div class="small muted">Clients who want each item on the roadmap</div><div id="c-feat"></div></div>
+      <div class="panel"><h3>Open issues by brand</h3><div class="small muted">Click a bar to see them</div><div id="c-brand"></div></div></div>`;
+  $$('.kpi').forEach((b) => b.onclick = tiles[b.dataset.i][4]);
+  const rank = (t) => (t.priority === 'P1' && !t.repliedAt ? 0 : t.overdue ? 1 : !t.assignee ? 2 : 3);
+  const att = open.filter((t) => rank(t) < 3).sort((a, b) => rank(a) - rank(b) || a.priority.localeCompare(b.priority) || b.created.localeCompare(a.created)).slice(0, 6);
+  $('#att').innerHTML = att.map((t) => `<button class="rowbtn" data-k="${esc(t.key)}"><span class="muted small">${esc(t.key)}</span><b>${esc(t.summary)}</b>${firstReply(t)}
+      <span class="small muted meta">${pri(t)} · ${esc(t.store)} · ${esc(t.area)} · ${t.assignee ? esc(t.assignee) : 'Nobody assigned'}</span></button>`).join('') || '<div class="empty">Nothing is waiting. 🎉</div>';
+  $$('#att [data-k]').forEach((b) => b.onclick = () => { location.hash = 'overview/' + b.dataset.k; });
+  bars($('#c-area'), tally(open, 'areaId', (t) => t.area), (r) => go({ area: r.id }));
+  bars($('#c-brand'), tally(open, 'store', (t) => t.store), (r) => go({ store: r.id }));
+  bars($('#c-feat'), B.roadmap.filter((x) => x.stage !== 'hidden').sort((a, b) => b.votes - a.votes).slice(0, 6).map((x) => ({ id: x.id, label: x.title, n: x.votes, tip: `${x.title}\n${x.votes} clients want it\n${B.stages[x.stage]}` })), (r) => { location.hash = 'roadmap/' + r.id; });
+}
+
+// ---------- issues ----------
+const opt = (v, l, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`;
+function issuesView(main) {
+  const stores = [...new Set(issues().map((t) => t.store))].sort();
+  main.innerHTML = `<div class="head"><div><h1>Issues</h1><div class="muted">Everything clients sent from Get help. Priority is set from the impact they picked.</div></div>
+      <div class="seg"><button data-v="list" class="${F.view === 'list' ? 'on' : ''}">List</button><button data-v="board" class="${F.view === 'board' ? 'on' : ''}">Board</button></div></div>
+    <div class="filters"><input id="q" placeholder="Search by ticket, summary, client or brand" value="${esc(F.q)}" aria-label="Search">
+      <select data-f="status" aria-label="Status">${opt('open', 'All open', F.status)}${opt('all', 'All, including resolved', F.status)}${B.issueStatuses.map((s) => opt(s, s, F.status)).join('')}</select>
+      <select data-f="priority" aria-label="Priority">${opt('', 'Any priority', F.priority)}${[['P1', 'Urgent (P1)'], ['P2', 'High (P2)'], ['P3', 'Normal (P3)']].map(([v, l]) => opt(v, l, F.priority)).join('')}</select>
+      <select data-f="area" aria-label="Area">${opt('', 'Any area', F.area)}${B.areas.map((a) => opt(a.id, a.label, F.area)).join('')}</select>
+      <select data-f="store" aria-label="Brand">${opt('', 'Any brand', F.store)}${stores.map((s) => opt(s, s, F.store)).join('')}</select>
+      <select data-f="assignee" aria-label="Assignee">${opt('', 'Anyone', F.assignee)}${opt('-', 'Nobody yet', F.assignee)}${B.agents.map((a) => opt(a, a, F.assignee)).join('')}</select>
+      <button class="btn ghost" id="clear" hidden>Clear filters</button></div>
+    <div id="list"></div>`;
+  $$('[data-v]').forEach((b) => b.onclick = () => { F.view = b.dataset.v; issuesView(main); });
+  $$('[data-f]').forEach((s) => s.onchange = () => { F[s.dataset.f] = s.value; F.late = false; drawIssues(); });
+  $('#q').oninput = debounce((e) => { F.q = e.target.value; if ($('#list')) drawIssues(); }, 150);
+  $('#clear').onclick = () => { clearFilters(); issuesView(main); };
+  drawIssues();
+}
+function drawIssues() {
+  const q = F.q.trim().toLowerCase();
+  const list = issues().filter((t) => (F.status === 'all' || (F.status === 'open' ? isOpen(t.status) : t.status === F.status)) && (!F.priority || t.priority === F.priority) && (!F.area || t.areaId === F.area)
+    && (!F.store || t.store === F.store) && (!F.assignee || (F.assignee === '-' ? !t.assignee : t.assignee === F.assignee)) && (!F.late || t.overdue)
+    && (!q || `${t.key} ${t.summary} ${t.name} ${t.store}`.toLowerCase().includes(q)));
+  $('#clear').hidden = !(F.q || F.status !== 'open' || F.priority || F.area || F.store || F.assignee || F.late);
+  const el = $('#list');
+  if (F.view === 'board') board(el, F.status === 'all' ? B.issueStatuses : F.status === 'open' ? B.issueStatuses.filter(isOpen) : [F.status], list, (t) => `<span class="small muted">${esc(t.key)} · ${esc(t.store)}</span><b>${esc(t.summary)}</b>${pri(t)}<div class="ft small">${firstReply(t)}<span class="av ${t.assignee ? '' : 'none'}" title="${esc(t.assignee || 'Nobody yet')}">${t.assignee ? esc(t.assignee[0]) : '–'}</span></div>`, 'issues');
+  else {
+    el.innerHTML = `${F.late ? '<p class="muted" style="margin:0 0 10px">Showing only issues where the first reply is late.</p>' : ''}<div class="tbl"><table><thead><tr>${['Ticket', 'Summary', 'Priority', 'Status', 'First reply', 'Assignee', 'Raised'].map((h) => `<th>${h}</th>`).join('')}</tr></thead>
+      <tbody>${list.map((t) => `<tr data-k="${esc(t.key)}" tabindex="0"><td class="key">${esc(t.key)}</td><td class="sum"><b>${esc(t.summary)}</b><span class="small muted">${esc(t.store)} · ${esc(t.area)}</span></td><td>${pri(t)}</td><td>${status(t.status)}</td><td>${firstReply(t)}</td><td>${person(t.assignee)}</td><td class="nw muted">${esc(when(t.created))}</td></tr>`).join('')
+        || '<tr style="cursor:default"><td colspan="7" class="empty">No issues match these filters.</td></tr>'}</tbody></table></div>`;
+    $$('tr[data-k]', el).forEach((r) => { const open = () => { location.hash = 'issues/' + r.dataset.k; }; r.onclick = open; r.onkeydown = (e) => { if (e.key === 'Enter') open(); }; });
+  }
+}
+function board(el, lanes, list, card, view) {
+  el.innerHTML = `<div class="board">${lanes.map((s) => { const ts = list.filter((t) => t.status === s); return `<section class="lane"><h3>${esc(s)} <span>${ts.length}</span></h3>${ts.map((t) => `<button class="tk" data-k="${esc(t.key)}">${card(t)}</button>`).join('') || '<div class="small muted" style="padding:4px 2px">None</div>'}</section>`; }).join('')}</div>`;
+  $$('.tk', el).forEach((b) => b.onclick = () => { location.hash = `${view}/${b.dataset.k}`; });
+}
+
+// ---------- feature requests ----------
+function featuresView(main) {
+  main.innerHTML = `<div class="head"><div><h1>Feature requests</h1><div class="muted">What clients asked us to build. Set the status, then put the good ones on the client roadmap.</div></div></div><div id="fb"></div>`;
+  const list = features().sort((a, b) => b.votes - a.votes || b.created.localeCompare(a.created));
+  board($('#fb'), B.featureStatuses, list, (t) => `<span class="small muted">${esc(t.key)} · ${esc(t.store)}</span><b>${esc(t.summary)}</b><span class="small muted">${esc(t.area)}</span><div class="ft">${votes(t.votes)}${t.roadmap && t.roadmap.stage !== 'hidden' ? '<span class="tag">On the roadmap</span>' : ''}</div>`, 'features');
+}
+
+// ---------- client roadmap ----------
+function roadmapView(main) {
+  const lanes = Object.entries(B.stages).filter(([k]) => k !== 'hidden' || B.roadmap.some((x) => x.stage === 'hidden'));
+  main.innerHTML = `<div class="head"><div><h1>Client roadmap</h1><div class="muted">This is exactly what clients see under Get help > Roadmap.${B.sample ? ' The items here are samples.' : ''}</div></div><button class="btn" id="add">Add an item</button></div>
+    <div class="board">${lanes.map(([k, l]) => { const xs = B.roadmap.filter((x) => x.stage === k).sort((a, b) => b.votes - a.votes); return `<section class="lane"><h3>${esc(l)} <span>${xs.length}</span></h3>${xs.map((x) => `<button class="tk" data-r="${esc(x.id)}"><span class="small muted">${esc(x.area)}</span><b>${esc(x.title)}</b><span class="small muted">${esc(x.desc)}</span><div class="ft">${votes(x.votes)}${x.from ? `<span class="tag">From ${esc(x.from)}</span>` : ''}</div></button>`).join('') || '<div class="small muted">None</div>'}</section>`; }).join('')}</div>`;
+  $('#add').onclick = () => { location.hash = 'roadmap/new'; };
+  $$('[data-r]').forEach((b) => b.onclick = () => { location.hash = 'roadmap/' + b.dataset.r; });
+}
+
+// ---------- side panel ----------
+const close = () => { location.hash = route().view; };
+function shell(html) {
+  const y = $('.drawer') ? $('.drawer').scrollTop : 0;
+  $('#drawer').innerHTML = `<div class="shade"></div><div class="drawer" role="dialog" aria-modal="true" tabindex="-1"><button class="x" title="Close" aria-label="Close">×</button>${html}</div>`;
+  $('.shade').onclick = close; $('.drawer .x').onclick = close; $('.drawer').scrollTop = y;
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && route().id) close(); });
+async function refresh() { await load(); render(); await panel(); }
+const field = (label, html) => `<div class="field"><label>${label}</label>${html}</div>`;
+
+async function panel() {
+  const { view, id } = route();
+  if (!id) { $('#drawer').innerHTML = ''; return; }
+  if (view === 'roadmap') return itemPanel(id);
+  let t; try { t = await api('/api/team/tickets/' + id); } catch { return close(); }
+  if (route().id !== id) return;
+  const feature = t.type === 'feature';
+  shell(`<div class="small muted">${esc(t.key)} · ${feature ? 'Feature request' : 'Issue'} · raised ${esc(when(t.created))}</div><h2>${esc(t.summary)}</h2>
+    <div class="grid2"><div><label class="flabel" for="p-status">Status</label><select id="p-status">${(feature ? B.featureStatuses : B.issueStatuses).map((s) => opt(s, s, t.status)).join('')}</select></div>
+      <div><label class="flabel" for="p-who">Assignee</label><select id="p-who">${opt('', 'Nobody yet', t.assignee)}${B.agents.map((a) => opt(a, a, t.assignee)).join('')}</select></div></div>
+    <div class="facts">${feature ? `<span class="muted">Type</span><span>${esc(t.featureKind)}</span><span class="muted">Wanted by</span><span>${t.votes} client${t.votes === 1 ? '' : 's'}</span>`
+      : `<span class="muted">Priority</span><span>${pri(t)}</span><span class="muted">First reply</span><span>${firstReply(t)}</span>${t.impact ? `<span class="muted">Impact</span><span>${esc(t.impact)}</span>` : ''}`}
+      <span class="muted">Client</span><span>${esc(t.name)} · ${esc(t.email)}</span><span class="muted">Brand</span><span>${esc(t.store)}</span><span class="muted">Area</span><span>${esc(t.area)}</span>
+      ${t.page ? `<span class="muted">OMS page</span><span>${esc(t.page)}</span>` : ''}${t.orderIds ? `<span class="muted">Order IDs</span><span>${esc(t.orderIds)}</span>` : ''}<span class="muted">Team</span><span>${esc(t.team)}</span></div>
+    ${feature ? roadBox(t) : ''}
+    <div class="msg"><b>${esc(t.name)}</b> <span class="small muted">${esc(when(t.created))}</span><div style="white-space:pre-wrap">${esc(t.description)}</div>${t.attachments.length ? `<div class="chips">${t.attachments.map((a) => `<span class="chip">📎 ${esc(a)}</span>`).join('')}</div>` : ''}</div>
+    ${t.comments.map((c) => `<div class="msg ${c.fromSupport ? 'sup' : ''}"><b>${esc(c.author)}</b> <span class="small muted">${esc(when(c.created))}</span><div style="white-space:pre-wrap">${esc(c.body)}</div></div>`).join('')}
+    ${field('Reply to the client', '<textarea id="p-reply" style="min-height:84px" placeholder="The client sees this under My requests"></textarea>')}
+    <div id="p-err"></div><div class="actions"><button class="btn" id="p-send">Send reply</button></div>`);
+  const post = async (path, body) => {
+    try { await api(`/api/team/tickets/${t.key}${path}`, { method: 'POST', body }); await refresh(); return true; }
+    catch (e) { $('#p-err').innerHTML = `<div class="err">${esc(e.message)}</div>`; return false; }
+  };
+  // Changing a menu must not lose a reply that is half written.
+  const keep = async (body) => { const text = $('#p-reply').value; if (await post('', body) && $('#p-reply')) $('#p-reply').value = text; };
+  $('#p-status').onchange = (e) => keep({ status: e.target.value });
+  $('#p-who').onchange = (e) => keep({ assignee: e.target.value });
+  $('#p-send').onclick = async () => { const text = $('#p-reply').value.trim(); if (!text) return $('#p-reply').focus(); $('#p-send').disabled = true; if (!await post('/comments', { text })) $('#p-send').disabled = false; };
+  if ($('#rb-save')) $('#rb-save').onclick = async () => {
+    try { await api(`/api/team/tickets/${t.key}/roadmap`, { method: 'POST', body: { title: $('#rb-title').value, desc: $('#rb-desc').value } }); await refresh(); if ($('#rb-ok')) $('#rb-ok').textContent = '✓ Clients can see this now'; }
+    catch (e) { $('#rb-err').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  };
+}
+function roadBox(t) {
+  const planned = ['Coming soon', 'In development'].includes(t.status), on = t.roadmap && t.roadmap.stage !== 'hidden';
+  if (!planned) return `<div class="rbox"><h4>Client roadmap</h4><div class="small muted">${t.status === 'Released' ? 'Released features leave the roadmap.' : 'Not on the roadmap. Set the status to Coming soon or In development to add it.'}</div></div>`;
+  return `<div class="rbox"><h4>Client roadmap</h4><div class="small muted">${on ? `Clients see this under ${esc(t.status)}. It moves when you change the status.` : `Not shown to clients yet. It will appear under ${esc(t.status)}.`}</div>
+    ${field('Title clients see', `<input id="rb-title" maxlength="80" value="${esc(t.roadmap ? t.roadmap.title : t.summary)}">`)}${field('One-line description', `<input id="rb-desc" maxlength="200" placeholder="What it does for the client, in one sentence" value="${esc(t.roadmap ? t.roadmap.desc : '')}">`)}
+    <div id="rb-err"></div><div class="actions" style="margin-top:12px"><button class="btn" id="rb-save">${on ? 'Update roadmap' : 'Add to roadmap'}</button><span class="small okmsg" id="rb-ok"></span></div></div>`;
+}
+function itemPanel(id) {
+  const x = B.roadmap.find((i) => i.id === id) || (id === 'new' ? { title: '', desc: '', areaId: 'orders', stage: 'soon', votes: 0 } : null);
+  if (!x) return close();
+  shell(`<div class="small muted">${id === 'new' ? 'New roadmap item' : `Roadmap item · ${x.votes} client${x.votes === 1 ? '' : 's'} want${x.votes === 1 ? 's' : ''} this`}</div><h2>${esc(x.title || 'Add an item')}</h2>
+    ${field('Title clients see', `<input id="i-title" maxlength="80" value="${esc(x.title)}">`)}${field('One-line description', `<input id="i-desc" maxlength="200" value="${esc(x.desc)}">`)}
+    <div class="grid2"><div><label class="flabel" for="i-stage">Stage</label><select id="i-stage" ${x.from ? 'disabled' : ''}>${Object.entries(B.stages).map(([k, l]) => opt(k, l, x.stage)).join('')}</select></div>
+      <div><label class="flabel" for="i-area">Area</label><select id="i-area">${B.areas.filter((a) => a.id !== 'question').map((a) => opt(a.id, a.label, x.areaId)).join('')}</select></div></div>
+    ${x.from ? `<p class="small muted">The stage follows the request it came from: <a href="#features/${esc(x.from)}">${esc(x.from)}</a>.</p>` : ''}
+    <div id="i-err"></div><div class="actions"><button class="btn" id="i-save">${id === 'new' ? 'Add to roadmap' : 'Save'}</button><button class="btn ghost" id="i-cancel">Cancel</button></div>`);
+  $('#i-cancel').onclick = close;
+  $('#i-save').onclick = async () => {
+    try { await api('/api/team/roadmap' + (id === 'new' ? '' : '/' + id), { method: 'POST', body: { title: $('#i-title').value, desc: $('#i-desc').value, stage: $('#i-stage').value, area: $('#i-area').value } }); await load(); close(); }
+    catch (e) { $('#i-err').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  };
+}
+
+// ---------- hover details on the bars ----------
+const tip = $('#tip');
+const showTip = (b, x, y) => { tip.textContent = b.dataset.tip; tip.hidden = false; tip.style.left = Math.min(x + 14, innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = Math.min(y + 14, innerHeight - tip.offsetHeight - 8) + 'px'; };
+document.addEventListener('mousemove', (e) => { const b = e.target.closest('[data-tip]'); if (b) showTip(b, e.clientX, e.clientY); else tip.hidden = true; });
+document.addEventListener('focusin', (e) => { const b = e.target.closest('[data-tip]'); if (b && b.matches(':focus-visible')) { const r = b.getBoundingClientRect(); showTip(b, r.left + 160, r.top + 6); } else tip.hidden = true; });
+
+window.addEventListener('hashchange', () => { tip.hidden = true; render(); panel(); });
+// New tickets from the client side show up by themselves, unless someone is typing or has a panel open.
+setInterval(async () => { if (route().id || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return; try { if (await load() && !route().id) render(); } catch { /* try again next time */ } }, 5000);
+load().then(() => { render(); panel(); }).catch((e) => { $('#root').innerHTML = `<p style="padding:40px">${esc(e.message)}</p>`; });
+</script>
+</body>
+</html>

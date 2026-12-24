@@ -1,4 +1,4 @@
-// Shared pieces used by the OMS demo page (index.html).
+// Shared pieces used by the OMS demo page (index.html) and the team dashboard (team.html).
 'use strict';
 const UI = (() => {
   const $ = (s, el = document) => el.querySelector(s);
@@ -18,6 +18,7 @@ const UI = (() => {
     return diff === 0 ? `Today, ${t}` : diff === 1 ? `Tomorrow, ${t}` : diff === -1 ? `Yesterday, ${t}` : `${d.toLocaleDateString([], { day: 'numeric', month: 'short' })}, ${t}`;
   }
   const stc = (s) => esc((s || '').split(' ')[0]);
+  const isOpen = (s) => !/resolved|done|closed|released|not planned/i.test(s || '');
   const debounce = (fn, ms = 250) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
   // ---- simulated sign-in (live mode only: stands in for the OMS login) ----
@@ -42,8 +43,28 @@ const UI = (() => {
     document.body.append(d); d.showModal();
   }
 
+  // ---- where a feature request stands ----
+  const FEATURE_STEPS = ['Under review', 'Coming soon', 'In development', 'Released'];
+  function stepper(status) {
+    if (status === 'Not planned') return '<div class="pnote" style="margin:16px 0">We are not planning this for now. See the reply below, and add more detail if things change.</div>';
+    const at = FEATURE_STEPS.indexOf(status);
+    return at < 0 ? '' : `<ol class="stepper">${FEATURE_STEPS.map((x, i) => `<li class="${i < at ? 'past' : i === at ? 'now' : ''}" ${i === at ? 'aria-current="step"' : ''}><span>${i < at ? '✓' : i + 1}</span>${x}</li>`).join('')}</ol>`;
+  }
+
   // ---- confirmation (BR-17) ----
-  function confirmation(el, r, { onView, onBack, backLabel }) {
+  function confirmation(el, r, { onView, onBack, backLabel, onRoadmap }) {
+    if (r.type === 'feature') {
+      el.innerHTML = `<div class="conf">
+        <div class="head"><div class="tick">✓</div><div><h2>Thanks, we've got your idea</h2><div class="muted small">Feature request <b>${esc(r.key)}</b> · ${esc(r.summary)}</div></div></div>
+        ${stepper(r.status)}
+        <b>What happens next</b>
+        <ol class="steps"><li><span>1</span>The ${esc(r.team)} team reads it, together with similar requests from other clients.</li>
+          <li><span>2</span>If they need more detail, their question shows up under My requests.</li>
+          <li><span>3</span>If it is planned, it moves to Coming soon and appears on the roadmap.</li></ol>
+        <div class="actions"><button class="btn" id="c-view">View request</button><button class="btn ghost" id="c-road">See the roadmap</button><button class="btn ghost" id="c-back">${esc(backLabel)}</button></div></div>`;
+      $('#c-view', el).onclick = () => onView(r.key); $('#c-road', el).onclick = onRoadmap; $('#c-back', el).onclick = onBack;
+      return;
+    }
     el.innerHTML = `<div class="conf">
       <div class="head"><div class="tick">✓</div><div><h2>We've got your request</h2>
         <div class="muted small">Ticket <b>${esc(r.key)}</b> · confirmation sent to ${esc(r.email)}</div></div></div>
@@ -59,27 +80,30 @@ const UI = (() => {
   }
 
   // ---- My requests ----
-  async function requests(el, { onOpen, onNew }) {
+  async function requests(el, { onOpen, onNew, onFeature }) {
     el.innerHTML = '<p class="muted">Loading…</p>';
     const { tickets } = await api('/api/tickets');
     el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">My requests</h2>
-      ${onNew ? '<button class="btn" id="r-new">New request</button>' : ''}</div>` + (tickets.length ? tickets.map((t) => `<button class="reqrow" data-k="${esc(t.key)}">
+      <span style="display:flex;gap:10px"><button class="btn ghost" id="r-feat">Request a feature</button><button class="btn" id="r-new">Report an issue</button></span></div>` + (tickets.length ? tickets.map((t) => `<button class="reqrow" data-k="${esc(t.key)}">
       <div class="top"><b>${esc(t.key)} · ${esc(t.summary)}</b><span class="st ${stc(t.status)}">${esc(t.status)}</span></div>
-      <div class="small muted">${esc(t.category)} · ${esc(t.store)} · <b class="${t.priority}">${t.priority}</b> · raised ${esc(when(t.created))}</div></button>`).join('')
+      <div class="small muted">${esc(t.category)} · ${esc(t.store)} · ${t.type === 'feature' ? 'Feature request' : `<b class="${t.priority}">${t.priority}</b>`} · raised ${esc(when(t.created))}</div></button>`).join('')
       : '<p class="muted">No requests yet.</p>');
     $$('.reqrow', el).forEach((b) => b.onclick = () => onOpen(b.dataset.k));
-    if (onNew) $('#r-new', el).onclick = onNew;
+    $('#r-new', el).onclick = onNew; $('#r-feat', el).onclick = onFeature;
     return tickets;
   }
 
   // ---- request detail + replies ----
   async function detail(el, key, cfg, { onBack, silent }) {
     if (!silent) el.innerHTML = '<p class="muted">Loading…</p>';
-    const t = await api('/api/tickets/' + key);
+    const t = await api('/api/tickets/' + key), feature = t.type === 'feature';
     el.innerHTML = `<button class="link" id="d-back">← My requests</button>
       <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-top:10px"><h2 style="margin:0">${esc(t.summary)}</h2><span class="st ${stc(t.status)}">${esc(t.status)}</span></div>
       <div class="small muted">${esc(t.key)} · raised ${esc(when(t.created))}</div>
-      <div class="facts"><span class="muted">Priority</span><span><b class="${t.priority}">${esc(t.priorityLabel)}</b> · first reply by ${esc(when(t.replyBy))}</span>
+      ${feature ? stepper(t.status) : ''}
+      ${feature && t.onRoadmap ? '<div class="pnote">This is on the <a href="#help/roadmap">product roadmap</a>.</div>' : ''}
+      <div class="facts">${feature ? `<span class="muted">Type</span><span>Feature request · ${esc(t.featureKind)}</span>`
+        : `<span class="muted">Priority</span><span><b class="${t.priority}">${esc(t.priorityLabel)}</b> · ${t.repliedAt ? 'first reply sent ' + esc(when(t.repliedAt)) : 'first reply by ' + esc(when(t.replyBy))}</span>`}
         <span class="muted">Brand</span><span>${esc(t.store)}</span><span class="muted">Area</span><span>${esc(t.category)}</span>
         ${t.page ? `<span class="muted">OMS page</span><span>${esc(t.page)}</span>` : ''}
         ${t.impact ? `<span class="muted">Impact</span><span>${esc(t.impact)}</span>` : ''}${t.orderIds ? `<span class="muted">Order IDs</span><span>${esc(t.orderIds)}</span>` : ''}
@@ -99,5 +123,5 @@ const UI = (() => {
   }
   const busy = (el) => { const r = el.querySelector('#d-reply'); return r && (r.value || document.activeElement === r); };
 
-  return { $, $$, esc, api, when, kb, signIn, confirmation, requests, detail, busy, debounce, kbLinks, wireKb };
+  return { $, $$, esc, api, when, kb, signIn, confirmation, requests, detail, busy, debounce, isOpen, stepper, kbLinks, wireKb };
 })();

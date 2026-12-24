@@ -33,12 +33,29 @@ const IMPACTS = {
 };
 // The OMS menu, ticket areas and help articles live in oms.js.
 const { PAGES, CATEGORIES, KB } = require('./oms');
+// The client roadmap lives in roadmap.js, the invented demo tickets in sample-data.js.
+const ROADMAP = require('./roadmap');
+const { AGENTS, agentName, seed } = require('./sample-data');
 const PLATFORM = 'OE'; // Jira project key, and the platform part of the ROUTES keys
 const DEFAULT_TEAM = 'OMS engineering';
+const FEATURE_TEAM = 'Product';
+const FEATURE_KINDS = ['New feature', 'Change to something that exists', 'New integration'];
+const ISSUE_STATUSES = ['Open', 'In progress', 'Waiting for customer', 'Resolved'];
+const FEATURE_STATUSES = ['Under review', 'Coming soon', 'In development', 'Released', 'Not planned'];
+// A feature request's status decides where it sits on the client roadmap. Other statuses are not shown there.
+const STAGE_OF = { 'Coming soon': 'soon', 'In development': 'dev' };
+const STAGES = { dev: 'In development', soon: 'Coming soon', hidden: 'Hidden from clients' };
+const isFeature = (t) => t.type === 'feature';
 
 // ---------- tiny store ----------
 function readStore() {
-  try { return JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch { return { tickets: [] }; }
+  let s;
+  try { s = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch { s = null; }
+  if (s && s.roadmap) return s;
+  if (!s) s = { tickets: LIVE ? [] : seed().map((t) => ({ ...t, priority: isFeature(t) ? null : priorityFor(t.category, t.impact) })) };
+  s.roadmap = ROADMAP.ITEMS.map((x) => ({ ...x, voters: s.tickets.filter((t) => t.roadmap === x.id).map((t) => t.email) }));
+  writeStore(s);
+  return s;
 }
 function writeStore(s) {
   fs.mkdirSync(path.dirname(DATA_FILE), { recursive: true });
@@ -49,6 +66,7 @@ function writeStore(s) {
 function route(platform, category) {
   return ROUTES[`${platform}:${category}`] || ROUTES[platform] || ROUTES[`*:${category}`] || ROUTES.default || null;
 }
+const routeKey = (t) => (isFeature(t) ? 'feature' : t.category);
 function priorityFor(category, impact) {
   const kind = (CATEGORIES.find((c) => c.id === category) || {}).kind;
   if (kind === 'question') return 'P3';
@@ -59,6 +77,8 @@ function replyBy(created, priority) {
 }
 const slaText = (p) => { const m = SLA_MINUTES[p]; return m < 60 ? `${m} minutes` : m < 1440 ? `${m / 60} hours` : `${m / 1440} business day${m >= 2880 ? 's' : ''}`; };
 function buildDescription(t) {
+  if (isFeature(t)) return [t.description, '', '----', `Type: ${t.featureKind}`, `Brand: ${t.store}`, `Area: ${catLabel(t.category)}`, `OMS page: ${t.page || 'Not sure'}`,
+    'Raised from: Request a feature in the OMS'].join('\n');
   return [
     t.description,
     '',
@@ -74,6 +94,7 @@ function buildDescription(t) {
   ].join('\n');
 }
 function teamFor(t) {
+  if (isFeature(t)) return FEATURE_TEAM;
   const c = CATEGORIES.find((x) => x.id === t.category) || {};
   return c.team || DEFAULT_TEAM;
 }
@@ -116,7 +137,7 @@ async function ensureCustomer(serviceDeskId, email, name) {
 }
 
 async function liveCreate(t, files) {
-  const r = route(t.platform, t.category);
+  const r = route(t.platform, routeKey(t));
   if (!r) throw new Error('No route configured. Set ROUTES in .env (run: node server.js --discover).');
   const body = {
     serviceDeskId: String(r.serviceDeskId),
@@ -139,7 +160,7 @@ async function liveCreate(t, files) {
   const key = created.issueKey;
   const warnings = [];
   // Priority from impact (the merchant never picks it). Best effort: the field may not be editable.
-  try { await jira('PUT', `/rest/api/3/issue/${key}`, { fields: { priority: { name: PRIORITY_NAMES[t.priority] } } }); }
+  if (t.priority) try { await jira('PUT', `/rest/api/3/issue/${key}`, { fields: { priority: { name: PRIORITY_NAMES[t.priority] } } }); }
   catch (e) { warnings.push('Priority not set in Jira: ' + e.message); }
   // Attachments
   if (files.length) {
@@ -172,20 +193,89 @@ async function liveDetail(key) {
   };
 }
 
-// ---------- mock Jira ----------
-function mockStatus(t) {
-  const mins = (Date.now() - new Date(t.created).getTime()) / 60000;
-  if (t.status) return t.status;
-  if (mins > 0.5) return 'In progress';
-  return 'Open';
+// ---------- demo tickets ----------
+const statusOf = (t) => t.status || (isFeature(t) ? 'Under review' : 'Open');
+const commentsOf = (t) => [...(t.comments || [])].sort((a, b) => a.created.localeCompare(b.created));
+const repliedAt = (t) => (commentsOf(t).find((c) => c.fromSupport) || {}).created || null;
+function nextKey(tickets, prefix, first) {
+  const used = tickets.filter((t) => t.key.startsWith(prefix + '-')).map((t) => Number(t.key.slice(prefix.length + 1)));
+  return `${prefix}-${Math.max(first - 1, ...used) + 1}`;
 }
-function mockComments(t) {
-  const out = [...(t.comments || [])];
-  const mins = (Date.now() - new Date(t.created).getTime()) / 60000;
-  const agentReplied = out.some((c) => c.fromSupport);
-  if (mins > 0.5 && !agentReplied && process.env.AUTO_REPLY === 'true') out.unshift({ author: 'Sara (XStak Support)', fromSupport: true, created: new Date(new Date(t.created).getTime() + 30000).toISOString(),
-    body: `Hi ${t.name.split(' ')[0]}, thanks for the details on ${t.store}. We've picked this up and are checking it now.` });
-  return out.sort((a, b) => a.created.localeCompare(b.created));
+
+// ---------- roadmap ----------
+const clientItem = (x, me) => ({ id: x.id, stage: x.stage, title: x.title, desc: x.desc, area: catLabel(x.area), votes: x.votes, voted: x.voters.includes(me.email) });
+// Keeps a roadmap item in step with the feature request it came from.
+function followStatus(s, t) {
+  const item = s.roadmap.find((x) => x.id === t.roadmap);
+  if (item) item.stage = STAGE_OF[t.status] || 'hidden';
+}
+
+// ---------- team dashboard (demo data only) ----------
+function teamTicket(s, t) {
+  const item = s.roadmap.find((x) => x.id === t.roadmap);
+  const replied = repliedAt(t);
+  const due = isFeature(t) ? null : replyBy(t.created, t.priority);
+  return { key: t.key, type: t.type || 'issue', summary: t.summary, name: t.name, email: t.email, store: t.store, page: t.page, areaId: t.category, area: catLabel(t.category),
+    impact: (IMPACTS[t.impact] || {}).short, priority: t.priority, priorityLabel: PRIORITY_LABELS[t.priority], status: statusOf(t), assignee: t.assignee || '', team: teamFor(t),
+    created: t.created, replyBy: due, repliedAt: replied, overdue: !!due && !replied && statusOf(t) !== 'Resolved' && new Date(due) < new Date(),
+    featureKind: t.featureKind, votes: isFeature(t) ? (item ? item.votes : 1) : undefined, roadmap: item ? { id: item.id, title: item.title, desc: item.desc, stage: item.stage } : null };
+}
+const teamItem = (s, x) => ({ id: x.id, stage: x.stage, title: x.title, desc: x.desc, areaId: x.area, area: catLabel(x.area), votes: x.votes, from: (s.tickets.find((t) => t.roadmap === x.id) || {}).key || null });
+
+async function teamApi(req, res, p) {
+  const s = readStore();
+  const text = (v, max) => String(v || '').trim().slice(0, max);
+  if (p === '/api/team/board' && req.method === 'GET') {
+    return json(res, 200, { me: AGENTS[0], agents: AGENTS, sample: ROADMAP.SAMPLE, issueStatuses: ISSUE_STATUSES, featureStatuses: FEATURE_STATUSES, stages: STAGES,
+      areas: CATEGORIES.map(({ id, label }) => ({ id, label })), tickets: s.tickets.map((t) => teamTicket(s, t)).sort((a, b) => b.created.localeCompare(a.created)), roadmap: s.roadmap.map((x) => teamItem(s, x)) });
+  }
+  const m = /^\/api\/team\/tickets\/([A-Z]+-\d+)(\/comments|\/roadmap)?$/.exec(p);
+  if (m) {
+    const t = s.tickets.find((x) => x.key === m[1]);
+    if (!t) return json(res, 404, { error: 'Not found' });
+    if (!m[2] && req.method === 'GET') return json(res, 200, { ...teamTicket(s, t), description: t.description, orderIds: t.orderIds, attachments: t.attachments || [], comments: commentsOf(t) });
+    if (req.method !== 'POST') return json(res, 404, { error: 'Not found' });
+    const b = await body(req);
+    if (!m[2]) {
+      if (b.status !== undefined) {
+        if (!(isFeature(t) ? FEATURE_STATUSES : ISSUE_STATUSES).includes(b.status)) return json(res, 400, { error: 'Unknown status' });
+        t.status = b.status; followStatus(s, t);
+      }
+      if (b.assignee !== undefined) t.assignee = AGENTS.includes(b.assignee) ? b.assignee : '';
+    } else if (m[2] === '/comments') {
+      const reply = text(b.text, 5000);
+      if (!reply) return json(res, 400, { error: 'Write a reply first.' });
+      t.comments = [...(t.comments || []), { author: agentName(AGENTS[0]), fromSupport: true, body: reply, created: new Date().toISOString() }];
+      if (!t.assignee) t.assignee = AGENTS[0];
+      if (statusOf(t) === 'Open') t.status = 'In progress';
+    } else {
+      const title = text(b.title, 80), desc = text(b.desc, 200);
+      if (!isFeature(t)) return json(res, 400, { error: 'Only feature requests can go on the roadmap.' });
+      if (!STAGE_OF[statusOf(t)]) return json(res, 400, { error: 'Set the status to Coming soon or In development first.' });
+      if (!title || !desc) return json(res, 400, { error: 'Add a title and a one-line description.' });
+      let item = s.roadmap.find((x) => x.id === t.roadmap);
+      if (!item) { item = { id: t.key.toLowerCase(), area: t.category, votes: 1, voters: [t.email] }; s.roadmap.push(item); t.roadmap = item.id; }
+      Object.assign(item, { title, desc }); followStatus(s, t);
+    }
+    writeStore(s);
+    return json(res, 200, teamTicket(s, t));
+  }
+  const r = /^\/api\/team\/roadmap(?:\/([a-z0-9-]+))?$/.exec(p);
+  if (r && req.method === 'POST') {
+    const b = await body(req);
+    let item = r[1] && s.roadmap.find((x) => x.id === r[1]);
+    if (r[1] && !item) return json(res, 404, { error: 'Not found' });
+    const title = text(b.title, 80), desc = text(b.desc, 200);
+    if (!title || !desc) return json(res, 400, { error: 'Add a title and a one-line description.' });
+    if (!STAGES[b.stage] || !CATEGORIES.some((c) => c.id === b.area)) return json(res, 400, { error: 'Pick a stage and an area.' });
+    if (!item) { item = { id: 'item-' + crypto.randomBytes(4).toString('hex'), votes: 0, voters: [] }; s.roadmap.push(item); }
+    Object.assign(item, { title, desc, area: b.area });
+    // An item that came from a feature request takes its stage from that request.
+    if (!s.tickets.some((t) => t.roadmap === item.id)) item.stage = b.stage;
+    writeStore(s);
+    return json(res, 200, teamItem(s, item));
+  }
+  return json(res, 404, { error: 'Not found' });
 }
 
 // ---------- session (simulates the OMS login) ----------
@@ -204,7 +294,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/config' && req.method === 'GET') {
       return json(res, 200, { mode: LIVE ? 'live' : 'mock', site: LIVE ? BASE : null, merchants: DEMO_MERCHANTS.map(({ name, email, stores }) => ({ name, email, stores })),
         me: session(req) || null, omsPages: PAGES, defaultTeam: DEFAULT_TEAM,
-        categories: CATEGORIES, impacts: IMPACTS,
+        categories: CATEGORIES, impacts: IMPACTS, featureKinds: FEATURE_KINDS, featureTeam: FEATURE_TEAM, featureStatuses: FEATURE_STATUSES, sampleRoadmap: ROADMAP.SAMPLE,
         sla: Object.fromEntries(Object.keys(SLA_MINUTES).map((k) => [k, slaText(k)])), priorityLabels: PRIORITY_LABELS });
     }
     if (p === '/api/login' && req.method === 'POST') {
@@ -226,6 +316,11 @@ const server = http.createServer(async (req, res) => {
       const hits = q.length < 3 ? [] : KB.filter((a) => score(a) > 0).sort((a, b) => score(b) - score(a)).slice(0, 3);
       return json(res, 200, { articles: hits.map(({ title, steps }) => ({ title, steps })) });
     }
+    if (p.startsWith('/api/team/')) {
+      // No sign-in here, so this only ever serves the invented demo tickets.
+      if (LIVE) return json(res, 404, { error: 'The team dashboard is part of the demo. With real Jira, use Jira.' });
+      return await teamApi(req, res, p);
+    }
     if (p.startsWith('/api/') && p !== '/api/kb') {
       const me = session(req);
       if (!me) return json(res, 401, { error: 'Not signed in' });
@@ -233,36 +328,41 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/tickets' && req.method === 'POST') {
         const b = await body(req);
         const cat = CATEGORIES.find((c) => c.id === b.category);
-        if (!cat || !String(b.summary || '').trim() ) return json(res, 400, { error: 'Please tell us what is going on.' });
-        if (cat.kind === 'problem' && !IMPACTS[b.impact]) return json(res, 400, { error: 'Tell us whether this is stopping you from processing orders.' });
+        const feature = b.type === 'feature';
+        if (!cat || !String(b.summary || '').trim() ) return json(res, 400, { error: feature ? 'Please tell us what you would like to do.' : 'Please tell us what is going on.' });
+        if (feature && !FEATURE_KINDS.includes(b.featureKind)) return json(res, 400, { error: 'Please pick the type of request.' });
+        if (!feature && cat.kind === 'problem' && !IMPACTS[b.impact]) return json(res, 400, { error: 'Tell us whether this is stopping you from processing orders.' });
         // The brand must be one of the signed-in merchant's own brands.
         const store = me.stores.includes(b.store) ? b.store : me.stores[0];
-        const t = { name: me.name, email: me.email, store, platform: PLATFORM, category: b.category,
-          impact: cat.kind === 'problem' ? b.impact : null, summary: String(b.summary).trim().slice(0, 250), description: String(b.description || '').trim() || '(No extra details given)',
+        const t = { type: feature ? 'feature' : 'issue', name: me.name, email: me.email, store, platform: PLATFORM, category: b.category,
+          impact: !feature && cat.kind === 'problem' ? b.impact : null, summary: String(b.summary).trim().slice(0, 250), description: String(b.description || '').trim() || '(No extra details given)',
           orderIds: b.orderIds || '', page: String(b.page || '').slice(0, 100), created: new Date().toISOString() };
-        t.priority = priorityFor(t.category, t.impact);
-        t.route = route(t.platform, t.category);
+        if (feature) t.featureKind = b.featureKind;
+        t.priority = feature ? null : priorityFor(t.category, t.impact);
+        t.route = route(t.platform, routeKey(t));
         const files = Array.isArray(b.files) ? b.files.slice(0, 5) : [];
         let result;
         if (LIVE) result = await liveCreate(t, files);
         else {
-          const s0 = readStore();
-          result = { key: `${PLATFORM}-${1200 + s0.tickets.length + 1}`, status: 'Open', warnings: [] };
+          const { tickets } = readStore();
+          t.status = feature ? 'Under review' : 'Open';
+          result = { key: feature ? nextKey(tickets, 'FR', 101) : nextKey(tickets, PLATFORM, 1201), status: t.status, warnings: [] };
           t.attachments = files.map((f) => f.name);
         }
         t.key = result.key; t.link = result.link || null;
         const s = readStore(); s.tickets.push(t); writeStore(s);
-        console.log(`[ticket] ${t.key} ${t.priority} ${t.platform}/${t.category} for ${t.email}${LIVE ? '' : ' (mock)'}`);
+        console.log(`[ticket] ${t.key} ${t.priority || 'feature'} ${t.platform}/${t.category} for ${t.email}${LIVE ? '' : ' (mock)'}`);
         for (const w of result.warnings || []) console.warn(`[warn] ${t.key}: ${w}`);
+        if (feature) return json(res, 201, { key: t.key, type: 'feature', summary: t.summary, team: teamFor(t), status: result.status, link: t.link, mode: LIVE ? 'live' : 'mock' });
         return json(res, 201, { key: t.key, priority: t.priority, priorityLabel: PRIORITY_LABELS[t.priority], impact: (IMPACTS[t.impact] || {}).short || catLabel(t.category),
           replyBy: replyBy(t.created, t.priority), sla: slaText(t.priority), team: teamFor(t), email: me.email, status: result.status, link: t.link, mode: LIVE ? 'live' : 'mock' });
       }
       if (p === '/api/tickets' && req.method === 'GET') {
-        const mine = readStore().tickets.filter((t) => t.email === me.email).reverse();
+        const mine = readStore().tickets.filter((t) => t.email === me.email).sort((a, b) => b.created.localeCompare(a.created));
         const list = await Promise.all(mine.map(async (t) => {
-          let status = mockStatus(t);
+          let status = statusOf(t);
           if (LIVE) { try { status = (await jira('GET', `/rest/servicedeskapi/request/${t.key}/status?limit=1`)).values?.[0]?.status || 'Open'; } catch { status = 'Unknown'; } }
-          return { key: t.key, summary: t.summary, priority: t.priority, page: t.page, category: catLabel(t.category), store: t.store, created: t.created, replyBy: replyBy(t.created, t.priority), status };
+          return { key: t.key, type: t.type || 'issue', summary: t.summary, priority: t.priority, page: t.page, category: catLabel(t.category), store: t.store, created: t.created, replyBy: isFeature(t) ? null : replyBy(t.created, t.priority), status };
         }));
         return json(res, 200, { tickets: list });
       }
@@ -272,11 +372,11 @@ const server = http.createServer(async (req, res) => {
         const t = s.tickets.find((x) => x.key === m[1] && x.email === me.email);
         if (!t) return json(res, 404, { error: 'Not found' });
         if (!m[2] && req.method === 'GET') {
-          const base = { key: t.key, summary: t.summary, description: t.description, orderIds: t.orderIds, priority: t.priority, priorityLabel: PRIORITY_LABELS[t.priority],
-            replyBy: replyBy(t.created, t.priority), team: teamFor(t), page: t.page, category: catLabel(t.category), store: t.store, created: t.created,
+          const base = { key: t.key, type: t.type || 'issue', featureKind: t.featureKind, summary: t.summary, description: t.description, orderIds: t.orderIds, priority: t.priority, priorityLabel: PRIORITY_LABELS[t.priority],
+            replyBy: isFeature(t) ? null : replyBy(t.created, t.priority), team: teamFor(t), page: t.page, category: catLabel(t.category), store: t.store, created: t.created,
             impact: (IMPACTS[t.impact] || {}).short };
           if (LIVE) return json(res, 200, { ...base, ...(await liveDetail(t.key)) });
-          return json(res, 200, { ...base, status: mockStatus(t), comments: mockComments(t), attachments: t.attachments || [] });
+          return json(res, 200, { ...base, status: statusOf(t), repliedAt: repliedAt(t), onRoadmap: s.roadmap.some((x) => x.id === t.roadmap && x.stage !== 'hidden'), comments: commentsOf(t), attachments: t.attachments || [] });
         }
         if (m[2] && req.method === 'POST') {
           const { text } = await body(req);
@@ -287,16 +387,37 @@ const server = http.createServer(async (req, res) => {
           } else {
             t.comments = t.comments || [];
             t.comments.push({ author: me.name, fromSupport: false, body: text, created: new Date().toISOString() });
-            if (t.status === 'Waiting for customer') t.status = 'Waiting for support';
+            if (t.status === 'Waiting for customer') t.status = 'In progress';
+            if (t.status === 'Resolved') t.status = 'Open';
             writeStore(s);
           }
           return json(res, 201, {});
         }
       }
+      if (p === '/api/roadmap' && req.method === 'GET') {
+        return json(res, 200, { sample: ROADMAP.SAMPLE, items: readStore().roadmap.filter((x) => x.stage !== 'hidden').map((x) => clientItem(x, me)).sort((a, b) => b.votes - a.votes) });
+      }
+      const v = /^\/api\/roadmap\/([a-z0-9-]+)\/vote$/.exec(p);
+      if (v && req.method === 'POST') {
+        // One vote per account; voting again takes it back.
+        const s = readStore();
+        const item = s.roadmap.find((x) => x.id === v[1] && x.stage !== 'hidden');
+        if (!item) return json(res, 404, { error: 'Not found' });
+        const had = item.voters.includes(me.email);
+        item.voters = had ? item.voters.filter((e) => e !== me.email) : [...item.voters, me.email];
+        item.votes = Math.max(0, item.votes + (had ? -1 : 1));
+        writeStore(s);
+        return json(res, 200, clientItem(item, me));
+      }
       return json(res, 404, { error: 'Not found' });
     }
+    // The team dashboard has its own address and is not linked from the client side.
+    if (['/team', '/team/', '/team.html', '/agent.html'].includes(p)) {
+      if (LIVE || p !== '/team') { res.writeHead(302, { Location: LIVE ? '/' : '/team' }); return res.end(); }
+      return serveStatic('/team.html', res);
+    }
     // Links to the pages of the full demo now open the dashboard.
-    if (['/oe.html', '/help.html', '/agent.html'].includes(p)) { res.writeHead(302, { Location: '/' }); return res.end(); }
+    if (['/oe.html', '/help.html'].includes(p)) { res.writeHead(302, { Location: '/' }); return res.end(); }
     return serveStatic(p, res);
   } catch (e) {
     console.error('[error]', e.message);
