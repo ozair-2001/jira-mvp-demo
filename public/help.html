@@ -80,17 +80,17 @@ function home() {
   const tiles = cfg.categories.filter((c) => c.kind === 'problem');
   $('#main').innerHTML = `
     <section class="hero"><h1>How can we help you today?</h1>
-      <div class="muted">Search our guides, or tell us what's wrong and we'll route it to the right team.</div>
-      <div class="search"><input id="q" placeholder="e.g. orders not syncing to Shopify" autocomplete="off"><div class="results" id="res"></div></div>
+      <div class="muted">Search the OMS guides, or tell us what's wrong and we'll route it to the right team.</div>
+      <div class="search"><input id="q" placeholder="e.g. order missing, courier booking failed" autocomplete="off"><div class="results" id="res"></div></div>
       <div class="small muted">Popular: ${cfg.popular.map((p) => `<a href="#" class="pop">${esc(p)}</a>`).join(' · ')}</div></section>
     <div class="wrapc">
-      <div class="urgentb"><span style="font-size:22px">⚠</span><div><b>Store or checkout down?</b><span class="small">Skip the queue. Urgent requests get a first response within ${esc(sla.P1)}.</span></div>
+      <div class="urgentb"><span style="font-size:22px">⚠</span><div><b>All orders stopped?</b><span class="small">Can't receive, book or dispatch any orders? Skip the queue. Urgent requests get a first response within ${esc(sla.P1)}.</span></div>
         <a class="btn red" href="#report/urgent">Report an urgent issue</a></div>
       <h3 style="margin:24px 0 0">What do you need help with?</h3>
-      <div class="small muted">Pick the closest match. You don't need to know which XStak product it belongs to.</div>
+      <div class="small muted">Pick the closest match. The areas follow the OMS menu.</div>
       <div class="tiles">${tiles.map((c) => `<button class="tile" data-c="${c.id}"><b>${esc(c.label)}</b><span class="small muted">${esc(c.desc)}</span></button>`).join('')}</div>
       <div class="two"><button data-c="question"><b style="color:var(--brand)">Ask a question</b> <span class="muted">· How do I set something up?</span></button>
-        <button data-c="feature"><b style="color:var(--brand)">Request a feature or change</b> <span class="muted">· Share an idea</span></button></div>
+        <button data-c="feature"><b style="color:var(--brand)">Request a feature or integration</b> <span class="muted">· A new courier, sales channel or report</span></button></div>
       <div class="card after"><b>What happens after you submit</b><div class="cols">
         <div><b class="small">1. You get a ticket number</b><div class="small muted">Sent to your email straight away.</div></div>
         <div><b class="small">2. We reply within our target time</b><div class="small muted">Urgent ${esc(sla.P1)} · High ${esc(sla.P2)} · Normal ${esc(sla.P3)}</div></div>
@@ -102,26 +102,24 @@ function home() {
     if (!$('#q')) return;
     const q = $('#q').value; const arts = await kb(q);
     if (!$('#res')) return;
-    $('#res').innerHTML = q.length < 3 ? '' : `<div class="card">${arts.map((a) => `<a href="#" onclick="return false">📄 ${esc(a)}</a>`).join('') || '<div class="small muted">No guides found.</div>'}
+    $('#res').innerHTML = q.length < 3 ? '' : `<div class="card">${UI.kbLinks(arts) || '<div class="small muted">No guides found.</div>'}
       <div style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px" class="small">Still need help? <a href="#" id="rp">Report a problem</a></div></div>`;
+    UI.wireKb($('#res'), arts);
     const rp = $('#rp'); if (rp) rp.onclick = (e) => { e.preventDefault(); sessionStorage.prefill = q; location.hash = '#report/' + guess(q); };
   });
   $('#q').oninput = search;
   $$('.pop').forEach((a) => a.onclick = (e) => { e.preventDefault(); $('#q').value = a.textContent; search(); });
 }
+// Guess the area from the search text: the area with the most matching words wins.
 function guess(q) {
   q = q.toLowerCase();
-  if (/pay|refund|settle|card|xpay/.test(q)) return 'payments';
-  if (/login|log in|password|user|staff|member|access|role/.test(q)) return 'access';
-  if (/invoice|bill|charge|plan/.test(q)) return 'billing';
-  if (/loyal|point|campaign|customer/.test(q)) return 'customers';
-  if (/page|product|catalog|stock|pos|website/.test(q)) return 'store';
-  return 'orders';
+  const hits = (c) => (c.words || []).filter((w) => q.includes(w)).length;
+  return cfg.categories.reduce((best, c) => (hits(c) > hits(best) ? c : best), cfg.categories.find((c) => c.id === 'orders')).id;
 }
 function report(catId) {
   const cat = cfg.categories.find((c) => c.id === catId) || cfg.categories.find((c) => c.id === 'orders');
   const summary = sessionStorage.prefill || ''; sessionStorage.removeItem('prefill');
-  page((el) => UI.reportForm(el, cfg, { category: cat.id, store: cfg.me.stores[0], platform: cat.platform, summary, page: 'Help Center',
+  page((el) => UI.reportForm(el, cfg, { category: cat.id, store: cfg.me.stores[0], summary,
     onCancel: () => location.hash = '#home',
     onDone: (r) => { history.replaceState(null, '', '#done/' + r.key); UI.confirmation(el, r, { onView: (k) => location.hash = '#request/' + k, onBack: () => location.hash = '#home', backLabel: 'Back to Help Center' }); } }));
 }

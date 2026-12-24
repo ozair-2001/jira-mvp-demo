@@ -40,12 +40,12 @@
       <div class="s"><b>4</b>Pick portal</div><div class="s"><b>5</b>Pick request type</div><div class="s"><b>6</b>Fill in form</div><div class="s"><b>7</b>Send</div></div></div>
     <div class="flow new"><div class="lbl">Help Center<span>Phases 1–2</span></div><div class="steps">
       <div class="s grey" style="min-width:200px"><b>1–3</b>Same sign-in, skipped if signed in</div><div class="s"><b>4</b>Pick the problem</div><div class="s"><b>5</b>Guided questions</div><div class="s"><b>6</b>Send, see reply time</div></div></div>
-    <div class="flow new"><div class="lbl">Inside OE<span>Phase 3</span></div><div class="steps">
-      <div class="s grey" style="min-width:200px"><b>No sign-in</b>Already signed in to OE</div><div class="s"><b>1</b>Open Get help</div><div class="s"><b>2</b>Describe and send</div></div></div>
+    <div class="flow new"><div class="lbl">Inside the OMS<span>Phase 3</span></div><div class="steps">
+      <div class="s grey" style="min-width:200px"><b>No sign-in</b>Already signed in to the OMS</div><div class="s"><b>1</b>Open Get help</div><div class="s"><b>2</b>Describe and send</div></div></div>
   </div>
   <div class="cards">
-    <a class="c" href="help.html"><small>Phases 1–2</small><h3>XStak Help Center</h3><p>Problem tiles, urgent path, guided form, automatic priority, reply-by promise, My requests.</p><span class="go">Open Help Center →</span></a>
-    <a class="c" href="oe.html"><small>Phase 3</small><h3>Get help inside OE</h3><p>A full Get help page inside OE. One form; store, account and page filled in automatically.</p><span class="go">Open OE dashboard →</span></a>
+    <a class="c" href="help.html"><small>Phases 1–2</small><h3>XStak Help Center</h3><p>Problem tiles that follow the OMS menu, urgent path, guided form, automatic priority, reply-by promise, My requests.</p><span class="go">Open Help Center →</span></a>
+    <a class="c" href="oe.html"><small>Phase 3</small><h3>Get help inside the OMS</h3><p>A full Get help page inside the OMS. One form; brand, account and page filled in automatically.</p><span class="go">Open the OMS →</span></a>
     <a class="c" href="agent.html" target="_blank"><small id="agentTag">Support side</small><h3>Support agent queue</h3><p>What the support team sees: P1 first, routed by team, full details on arrival. Reply and change status.</p><span class="go">Open agent queue →</span></a>
   </div>
   <div class="foot" id="foot"></div>
@@ -55,7 +55,7 @@
 UI.api('/api/config').then((cfg) => {
   document.getElementById('foot').innerHTML = cfg.mode === 'live'
     ? `Connected to <b>${UI.esc(cfg.site)}</b>. Tickets are created in Jira Service Management. Agents work in Jira; the queue page is for demo data only.`
-    : 'Running on demo data: nothing is sent to Jira. Tip: open the Help Center or OE in one window and the agent queue in another to show both sides.';
+    : 'Running on demo data: nothing is sent to Jira. Tip: open the Help Center or the OMS in one window and the agent queue in another to show both sides.';
   if (cfg.mode === 'live') document.getElementById('agentTag').textContent = 'Live mode: use Jira';
 });
 </script>

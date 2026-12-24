@@ -64,7 +64,7 @@ async function loadQueue() {
     const { tickets } = await api('/api/agent/tickets');
     $('#empty').hidden = tickets.length > 0;
     $('#rows').innerHTML = tickets.map((t) => `<tr class="row ${t.key === sel ? 'sel' : ''}" data-k="${esc(t.key)}">
-      <td><b>${esc(t.key)}</b></td><td>${esc(t.summary)}<div class="small muted">${esc(t.category)} · ${esc(t.platform)} · ${esc(t.store)}</div></td>
+      <td><b>${esc(t.key)}</b></td><td>${esc(t.summary)}<div class="small muted">${esc(t.category)}${t.page ? ' · ' + esc(t.page) : ''} · ${esc(t.store)}</div></td>
       <td>${esc(t.reporter)}</td><td class="small">${esc(t.team)}</td><td class="p ${t.priority}">${t.priority}</td><td class="small">${new Date(t.replyBy).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}</td>
       <td><span class="st ${stc(t.status)}">${esc(t.status)}</span></td></tr>`).join('');
     document.querySelectorAll('tr.row').forEach((r) => r.onclick = () => { sel = r.dataset.k; loadQueue(); loadDetail(true); });
