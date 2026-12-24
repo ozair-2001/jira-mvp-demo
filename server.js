@@ -19,52 +19,22 @@ const PRIORITY_NAMES = parseJson(process.env.PRIORITY_NAMES, { P1: 'Highest', P2
 const SLA_MINUTES = parseJson(process.env.SLA_MINUTES, { P1: 30, P2: 240, P3: 1440 });
 const PRIORITY_LABELS = { P1: 'Urgent (P1)', P2: 'High (P2)', P3: 'Normal (P3)' };
 const CREATE_CUSTOMERS = process.env.CREATE_CUSTOMERS === 'true';
-const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || 'support@xstak.com';
 const DEMO_MERCHANTS = parseJson(process.env.DEMO_MERCHANTS, [
-  { name: 'Ayesha Khan', email: 'ayesha@mariab-demo.com', stores: ['MariaB – Online Store (PK)', 'MariaB – Dolmen Mall POS', 'MariaB – UAE Store'] },
-  { name: 'Bilal Ahmed', email: 'bilal@demo-retail.com', stores: ['Demo Retail – Lahore'] },
+  { name: 'Ayesha Khan', email: 'ayesha@demo-fashion.example', stores: ['Demo Fashion', 'Demo Fashion Kids', 'Demo Fashion UAE'] },
+  { name: 'Bilal Ahmed', email: 'bilal@demo-retail.example', stores: ['Demo Retail'] },
 ]).map((m) => ({ ...m, stores: m.stores || [m.store] }));
 const DATA_FILE = path.join(__dirname, 'data', LIVE ? 'tickets.json' : 'mock-tickets.json');
 
-// Impact question: "Is this stopping you from taking orders right now?" (BR-07, BR-14)
+// Impact question: "Is this stopping you from processing orders right now?" (BR-07, BR-14)
 const IMPACTS = {
-  down: { label: 'Yes, my store or checkout is down', hint: 'No customer can place an order', short: 'Store or checkout down', priority: 'P1' },
-  some: { label: 'Some orders or customers are affected', hint: 'Things work, but not for everyone', short: 'Some orders affected', priority: 'P2' },
-  none: { label: "No, it's not blocking sales", hint: 'A question, a setting or something cosmetic', short: 'Not blocking sales', priority: 'P3' },
+  down: { label: "Yes, I can't process any orders", hint: 'Orders are not coming in, or none can be booked or dispatched', short: 'All orders stopped', priority: 'P1' },
+  some: { label: 'Some orders are affected', hint: 'Other orders are still moving', short: 'Some orders affected', priority: 'P2' },
+  none: { label: 'No, orders are not affected', hint: 'A setting, a report, product data or a user account', short: 'Orders not affected', priority: 'P3' },
 };
-// "Where is it happening?" (BR-06). key = Jira project used for routing in mock mode.
-const PLATFORMS = [
-  { id: 'OE', label: 'OmniChannel Engine (OE)', key: 'OE', team: 'OE engineering' },
-  { id: 'XPay', label: 'XPay', key: 'XPAY', team: 'XPay team' },
-  { id: 'Shopdesk', label: 'Shopdesk / POS', key: 'SD', team: 'Shopdesk team' },
-  { id: 'OmniRetain', label: 'OmniRetain (LMS)', key: 'OR', team: 'OmniRetain team' },
-  { id: 'NotSure', label: 'Not sure', key: 'HELP', team: 'Support triage' },
-];
-// Problem tiles (BR-11) and request types (BR-12). kind: problem | urgent | question | feature
-const CATEGORIES = [
-  { id: 'urgent', kind: 'urgent', label: 'Store or checkout down', desc: 'Urgent: skip the queue', platform: 'OE' },
-  { id: 'orders', kind: 'problem', label: 'Orders & fulfilment', desc: 'Orders not syncing, wrong status, shipping or courier issues', platform: 'OE' },
-  { id: 'payments', kind: 'problem', label: 'Payments & XPay', desc: 'Failed payments, refunds, settlements, payment methods', platform: 'XPay' },
-  { id: 'store', kind: 'problem', label: 'Store & website', desc: 'Pages, products, catalogue, Shopdesk and POS', platform: 'Shopdesk' },
-  { id: 'customers', kind: 'problem', label: 'Customers & loyalty', desc: 'Loyalty points, campaigns, OmniRetain', platform: 'OmniRetain' },
-  { id: 'access', kind: 'problem', label: 'Access & users', desc: 'Log-in problems, adding staff, roles and permissions', platform: 'NotSure', team: 'Support triage' },
-  { id: 'billing', kind: 'problem', label: 'Billing & account', desc: 'Invoices, plan and transaction charges', platform: 'NotSure', team: 'Finance' },
-  { id: 'question', kind: 'question', label: 'Ask a question', desc: 'How do I set something up?', platform: 'NotSure' },
-  { id: 'feature', kind: 'feature', label: 'Request a feature or change', desc: 'Share an idea', platform: 'OE' },
-];
-const KB = [
-  { title: "Why aren't my website orders syncing to OE?", words: ['order', 'sync', 'syncing', 'website', 'shopify', 'missing', 'daraz'] },
-  { title: "Reconnecting your store's sales channel", words: ['sync', 'channel', 'connect', 'shopify', 'daraz', 'marketplace'] },
-  { title: 'Checking order status history', words: ['order', 'status', 'history', 'fulfil', 'shipping', 'courier'] },
-  { title: 'Card payment shows "payment failed" at checkout', words: ['checkout', 'payment', 'card', 'failed', 'xpay', 'declined'] },
-  { title: 'How refunds and settlements work in XPay', words: ['refund', 'settlement', 'payout', 'xpay'] },
-  { title: 'Add a team member to your OE dashboard', words: ['user', 'staff', 'access', 'add', 'invite', 'team', 'member', 'role', 'permission'] },
-  { title: "Reset a staff member's password", words: ['login', 'log-in', 'password', 'reset', 'locked', 'sign'] },
-  { title: 'Updating stock levels in bulk', words: ['stock', 'inventory', 'bulk', 'product', 'catalogue'] },
-  { title: 'Understanding your monthly invoice', words: ['invoice', 'billing', 'charge', 'bill', 'plan'] },
-  { title: 'Setting up loyalty points in OmniRetain', words: ['loyalty', 'points', 'campaign', 'omniretain', 'customer'] },
-];
-const POPULAR = ['Orders not syncing', 'Payment failed', 'Add a team member'];
+// The OMS menu, ticket areas and help articles live in oms.js.
+const { PAGES, CATEGORIES, KB } = require('./oms');
+const PLATFORM = 'OE'; // Jira project key, and the platform part of the ROUTES keys
+const DEFAULT_TEAM = 'OMS engineering';
 
 // ---------- tiny store ----------
 function readStore() {
@@ -81,33 +51,31 @@ function route(platform, category) {
 }
 function priorityFor(category, impact) {
   const kind = (CATEGORIES.find((c) => c.id === category) || {}).kind;
-  if (kind === 'urgent') return 'P1';
-  if (kind === 'question' || kind === 'feature') return 'P3';
+  if (kind === 'question') return 'P3';
   return (IMPACTS[impact] || IMPACTS.none).priority;
 }
 function replyBy(created, priority) {
   return new Date(new Date(created).getTime() + (SLA_MINUTES[priority] || 1440) * 60000).toISOString();
 }
 const slaText = (p) => { const m = SLA_MINUTES[p]; return m < 60 ? `${m} minutes` : m < 1440 ? `${m / 60} hours` : `${m / 1440} business day${m >= 2880 ? 's' : ''}`; };
-const platLabel = (id) => (PLATFORMS.find((x) => x.id === id) || { label: id }).label;
 function buildDescription(t) {
   return [
     t.description,
     '',
     '----',
-    `Store: ${t.store}`,
-    `Platform: ${platLabel(t.platform)}`,
-    `Request type: ${catLabel(t.category)}`,
+    `Brand: ${t.store}`,
+    `Area: ${catLabel(t.category)}`,
+    `OMS page: ${t.page || 'Not sure'}`,
     `Impact: ${(IMPACTS[t.impact] || {}).label || '-'}`,
-    `Order IDs / page link: ${t.orderIds || '-'}`,
-    `Raised from: ${t.page || 'XStak Get help portal'}`,
+    `Order IDs: ${t.orderIds || '-'}`,
+    'Raised from: Get help in the OMS',
     `Priority (set automatically from impact): ${PRIORITY_LABELS[t.priority]}`,
     `First reply due: ${new Date(replyBy(t.created, t.priority)).toUTCString()}`,
   ].join('\n');
 }
 function teamFor(t) {
   const c = CATEGORIES.find((x) => x.id === t.category) || {};
-  return c.team || (PLATFORMS.find((x) => x.id === t.platform) || {}).team || 'Support triage';
+  return c.team || DEFAULT_TEAM;
 }
 const catLabel = (id) => (CATEGORIES.find((c) => c.id === id) || { label: id }).label;
 
@@ -216,15 +184,16 @@ function mockComments(t) {
   const mins = (Date.now() - new Date(t.created).getTime()) / 60000;
   const agentReplied = out.some((c) => c.fromSupport);
   if (mins > 0.5 && !agentReplied && process.env.AUTO_REPLY === 'true') out.unshift({ author: 'Sara (XStak Support)', fromSupport: true, created: new Date(new Date(t.created).getTime() + 30000).toISOString(),
-    body: `Hi ${t.name.split(' ')[0]}, thanks for the details on ${t.store}. We've picked this up and are checking ${platLabel(t.platform)} now.` });
+    body: `Hi ${t.name.split(' ')[0]}, thanks for the details on ${t.store}. We've picked this up and are checking it now.` });
   return out.sort((a, b) => a.created.localeCompare(b.created));
 }
 
-// ---------- session (simulates the OE login) ----------
+// ---------- session (simulates the OMS login) ----------
 const sessions = new Map();
 function session(req) {
   const m = /sid=([a-f0-9]+)/.exec(req.headers.cookie || '');
-  return m && sessions.get(m[1]);
+  // Demo data needs no sign-in: everyone is the first demo merchant.
+  return (m && sessions.get(m[1])) || (LIVE ? null : DEMO_MERCHANTS[0]);
 }
 
 // ---------- http ----------
@@ -234,7 +203,8 @@ const server = http.createServer(async (req, res) => {
     const p = url.pathname;
     if (p === '/api/config' && req.method === 'GET') {
       return json(res, 200, { mode: LIVE ? 'live' : 'mock', site: LIVE ? BASE : null, merchants: DEMO_MERCHANTS.map(({ name, email, stores }) => ({ name, email, stores })),
-        me: session(req) || null, platforms: PLATFORMS, categories: CATEGORIES, impacts: IMPACTS, popular: POPULAR, supportEmail: SUPPORT_EMAIL,
+        me: session(req) || null, omsPages: PAGES, defaultTeam: DEFAULT_TEAM,
+        categories: CATEGORIES, impacts: IMPACTS,
         sla: Object.fromEntries(Object.keys(SLA_MINUTES).map((k) => [k, slaText(k)])), priorityLabels: PRIORITY_LABELS });
     }
     if (p === '/api/login' && req.method === 'POST') {
@@ -254,38 +224,7 @@ const server = http.createServer(async (req, res) => {
       const q = (url.searchParams.get('q') || '').toLowerCase();
       const score = (a) => a.words.filter((w) => q.includes(w)).length;
       const hits = q.length < 3 ? [] : KB.filter((a) => score(a) > 0).sort((a, b) => score(b) - score(a)).slice(0, 3);
-      return json(res, 200, { articles: hits.map((a) => a.title) });
-    }
-    if (p.startsWith('/api/agent/')) {
-      // Simulated Jira agent queue (mock mode only). In live mode agents use Jira itself.
-      if (LIVE) return json(res, 400, { error: 'Live mode: use the Jira queue instead.' });
-      const s = readStore();
-      if (p === '/api/agent/tickets' && req.method === 'GET') {
-        const rank = { P1: 0, P2: 1, P3: 2 };
-        const list = s.tickets.map((t) => ({ key: t.key, summary: t.summary, priority: t.priority, platform: platLabel(t.platform), category: catLabel(t.category), replyBy: replyBy(t.created, t.priority),
-          reporter: t.name, email: t.email, store: t.store, created: t.created, status: mockStatus(t), team: teamFor(t) }))
-          .sort((a, b) => rank[a.priority] - rank[b.priority] || b.created.localeCompare(a.created));
-        return json(res, 200, { tickets: list });
-      }
-      const am = /^\/api\/agent\/tickets\/([A-Z0-9]+-\d+)(\/comments|\/status)?$/.exec(p);
-      const t = am && s.tickets.find((x) => x.key === am[1]);
-      if (!t) return json(res, 404, { error: 'Not found' });
-      if (!am[2] && req.method === 'GET') {
-        return json(res, 200, { key: t.key, summary: t.summary, priority: t.priority, status: mockStatus(t), reporter: t.name, email: t.email, team: teamFor(t),
-          created: t.created, description: buildDescription(t), attachments: t.attachments || [], comments: mockComments(t) });
-      }
-      const b = await body(req);
-      if (am[2] === '/comments' && req.method === 'POST') {
-        if (!b.text) return json(res, 400, { error: 'Empty reply' });
-        t.comments = t.comments || [];
-        t.comments.push({ author: (b.author || 'Sara') + ' (XStak Support)', fromSupport: true, body: b.text, created: new Date().toISOString() });
-        if (!t.status || t.status === 'Open') t.status = 'Waiting for customer';
-        writeStore(s); return json(res, 201, {});
-      }
-      if (am[2] === '/status' && req.method === 'POST') {
-        t.status = String(b.status || 'Open'); writeStore(s); return json(res, 200, {});
-      }
-      return json(res, 404, { error: 'Not found' });
+      return json(res, 200, { articles: hits.map(({ title, steps }) => ({ title, steps })) });
     }
     if (p.startsWith('/api/') && p !== '/api/kb') {
       const me = session(req);
@@ -294,13 +233,13 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/tickets' && req.method === 'POST') {
         const b = await body(req);
         const cat = CATEGORIES.find((c) => c.id === b.category);
-        if (!cat || !String(b.summary || '').trim() || !b.platform) return json(res, 400, { error: 'Please tell us what is going on.' });
-        if (cat.kind === 'problem' && !IMPACTS[b.impact]) return json(res, 400, { error: 'Tell us whether this is stopping you from taking orders.' });
-        // The store must be one of the signed-in merchant's own stores.
+        if (!cat || !String(b.summary || '').trim() ) return json(res, 400, { error: 'Please tell us what is going on.' });
+        if (cat.kind === 'problem' && !IMPACTS[b.impact]) return json(res, 400, { error: 'Tell us whether this is stopping you from processing orders.' });
+        // The brand must be one of the signed-in merchant's own brands.
         const store = me.stores.includes(b.store) ? b.store : me.stores[0];
-        const t = { name: me.name, email: me.email, store, platform: PLATFORMS.some((x) => x.id === b.platform) ? b.platform : 'NotSure', category: b.category,
-          impact: cat.kind === 'urgent' ? 'down' : cat.kind === 'problem' ? b.impact : null, summary: String(b.summary).trim().slice(0, 250), description: String(b.description || '').trim() || '(No extra details given)',
-          orderIds: b.orderIds || '', page: b.page || '', created: new Date().toISOString() };
+        const t = { name: me.name, email: me.email, store, platform: PLATFORM, category: b.category,
+          impact: cat.kind === 'problem' ? b.impact : null, summary: String(b.summary).trim().slice(0, 250), description: String(b.description || '').trim() || '(No extra details given)',
+          orderIds: b.orderIds || '', page: String(b.page || '').slice(0, 100), created: new Date().toISOString() };
         t.priority = priorityFor(t.category, t.impact);
         t.route = route(t.platform, t.category);
         const files = Array.isArray(b.files) ? b.files.slice(0, 5) : [];
@@ -308,8 +247,7 @@ const server = http.createServer(async (req, res) => {
         if (LIVE) result = await liveCreate(t, files);
         else {
           const s0 = readStore();
-          const pk = cat.team === 'Finance' ? 'BILL' : (PLATFORMS.find((x) => x.id === t.platform) || {}).key || 'HELP';
-          result = { key: `${pk}-${1200 + s0.tickets.length + 1}`, status: 'Open', warnings: [] };
+          result = { key: `${PLATFORM}-${1200 + s0.tickets.length + 1}`, status: 'Open', warnings: [] };
           t.attachments = files.map((f) => f.name);
         }
         t.key = result.key; t.link = result.link || null;
@@ -324,7 +262,7 @@ const server = http.createServer(async (req, res) => {
         const list = await Promise.all(mine.map(async (t) => {
           let status = mockStatus(t);
           if (LIVE) { try { status = (await jira('GET', `/rest/servicedeskapi/request/${t.key}/status?limit=1`)).values?.[0]?.status || 'Open'; } catch { status = 'Unknown'; } }
-          return { key: t.key, summary: t.summary, priority: t.priority, platform: platLabel(t.platform), category: catLabel(t.category), store: t.store, created: t.created, replyBy: replyBy(t.created, t.priority), status };
+          return { key: t.key, summary: t.summary, priority: t.priority, page: t.page, category: catLabel(t.category), store: t.store, created: t.created, replyBy: replyBy(t.created, t.priority), status };
         }));
         return json(res, 200, { tickets: list });
       }
@@ -335,7 +273,7 @@ const server = http.createServer(async (req, res) => {
         if (!t) return json(res, 404, { error: 'Not found' });
         if (!m[2] && req.method === 'GET') {
           const base = { key: t.key, summary: t.summary, description: t.description, orderIds: t.orderIds, priority: t.priority, priorityLabel: PRIORITY_LABELS[t.priority],
-            replyBy: replyBy(t.created, t.priority), team: teamFor(t), platform: platLabel(t.platform), category: catLabel(t.category), store: t.store, created: t.created,
+            replyBy: replyBy(t.created, t.priority), team: teamFor(t), page: t.page, category: catLabel(t.category), store: t.store, created: t.created,
             impact: (IMPACTS[t.impact] || {}).short };
           if (LIVE) return json(res, 200, { ...base, ...(await liveDetail(t.key)) });
           return json(res, 200, { ...base, status: mockStatus(t), comments: mockComments(t), attachments: t.attachments || [] });
@@ -357,6 +295,8 @@ const server = http.createServer(async (req, res) => {
       }
       return json(res, 404, { error: 'Not found' });
     }
+    // Links to the pages of the full demo now open the dashboard.
+    if (['/oe.html', '/help.html', '/agent.html'].includes(p)) { res.writeHead(302, { Location: '/' }); return res.end(); }
     return serveStatic(p, res);
   } catch (e) {
     console.error('[error]', e.message);
