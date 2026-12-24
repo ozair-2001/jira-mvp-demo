@@ -79,7 +79,7 @@
   .drawer{position:fixed;z-index:21;top:0;right:0;bottom:0;width:min(560px,100vw);background:#fff;overflow:auto;padding:22px 26px 40px;box-shadow:-10px 0 40px rgba(20,20,40,.2)}
   .drawer h2{margin:4px 0 2px;font-size:21px}
   .drawer .x{float:right;width:34px;height:34px;border:1px solid var(--line);background:#fff;border-radius:8px;font-size:18px;line-height:1}
-  .drawer .grid2{margin-top:14px}.drawer .field{margin-top:14px}
+  .drawer .grid2{margin-top:14px}.drawer .three{grid-template-columns:repeat(3,1fr)}.drawer .field{margin-top:14px}
   .rbox{border:1px solid #d8cdfa;background:#faf8ff;border-radius:10px;padding:14px 16px;margin-top:16px}.rbox h4{margin:0 0 2px;font-size:15px}
   .okmsg{color:var(--ok);font-weight:600}
   @media (max-width:1180px){.kpis{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr}}
@@ -136,18 +136,18 @@ function bars(el, rows, onClick) {
 }
 function tally(list, by, label) {
   const m = new Map(); list.forEach((t) => { const k = t[by]; if (!m.has(k)) m.set(k, []); m.get(k).push(t); });
-  return [...m].map(([id, ts]) => { const p1 = ts.filter((t) => t.priority === 'P1').length, late = ts.filter((t) => t.overdue).length;
-    return { id, label: label(ts[0]), n: ts.length, tip: `${label(ts[0])}\n${ts.length} open${p1 ? `, ${p1} urgent` : ''}${late ? `\n${late} waiting too long for a first reply` : ''}` }; }).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
+  return [...m].map(([id, ts]) => { const p0 = ts.filter((t) => t.priority === 'P0').length, late = ts.filter((t) => t.overdue).length;
+    return { id, label: label(ts[0]), n: ts.length, tip: `${label(ts[0])}\n${ts.length} open${p0 ? `, ${p0} urgent` : ''}${late ? `\n${late} waiting too long for a first reply` : ''}` }; }).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
 }
 function overview(main) {
   const all = issues(), open = all.filter((t) => isOpen(t.status)), late = open.filter((t) => t.overdue), wait = open.filter((t) => t.status === 'Waiting for customer');
-  const urgent = open.filter((t) => t.priority === 'P1'), review = features().filter((t) => t.status === 'Under review');
+  const urgent = open.filter((t) => t.priority === 'P0'), review = features().filter((t) => t.status === 'Under review');
   const replied = all.filter((t) => t.repliedAt), onTime = replied.filter((t) => t.repliedAt <= t.replyBy);
   const due = all.filter((t) => t.repliedAt || t.overdue);
   const go = (x) => { clearFilters(x); location.hash = 'issues'; };
   const tiles = [
     ['Open issues', open.length, `${open.filter((t) => !t.assignee).length} not assigned`, '', () => go({})],
-    ['Urgent (P1)', urgent.length, 'All orders stopped', '', () => go({ priority: 'P1' })],
+    ['P0 Urgent', urgent.length, `First reply within ${B.sla.P0}`, '', () => go({ priority: 'P0' })],
     ['First reply late', late.length, late.length ? 'Needs a reply now' : 'All on time', late.length ? 'bad' : '', () => go({ late: true })],
     ['Waiting for customer', wait.length, 'We asked them something', '', () => go({ status: 'Waiting for customer' })],
     ['First replies on time', due.length ? Math.round((onTime.length / due.length) * 100) + '%' : '-', `${onTime.length} of ${due.length} issues`, '', () => go({ status: 'all' })],
@@ -160,7 +160,7 @@ function overview(main) {
     <div class="two"><div class="panel"><h3>Most wanted features</h3><div class="small muted">Clients who want each item on the roadmap</div><div id="c-feat"></div></div>
       <div class="panel"><h3>Open issues by brand</h3><div class="small muted">Click a bar to see them</div><div id="c-brand"></div></div></div>`;
   $$('.kpi').forEach((b) => b.onclick = tiles[b.dataset.i][4]);
-  const rank = (t) => (t.priority === 'P1' && !t.repliedAt ? 0 : t.overdue ? 1 : !t.assignee ? 2 : 3);
+  const rank = (t) => (t.priority === 'P0' && !t.repliedAt ? 0 : t.overdue ? 1 : !t.assignee ? 2 : 3);
   const att = open.filter((t) => rank(t) < 3).sort((a, b) => rank(a) - rank(b) || a.priority.localeCompare(b.priority) || b.created.localeCompare(a.created)).slice(0, 6);
   $('#att').innerHTML = att.map((t) => `<button class="rowbtn" data-k="${esc(t.key)}"><span class="muted small">${esc(t.key)}</span><b>${esc(t.summary)}</b>${firstReply(t)}
       <span class="small muted meta">${pri(t)} · ${esc(t.store)} · ${esc(t.area)} · ${t.assignee ? esc(t.assignee) : 'Nobody assigned'}</span></button>`).join('') || '<div class="empty">Nothing is waiting. 🎉</div>';
@@ -174,11 +174,11 @@ function overview(main) {
 const opt = (v, l, cur) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`;
 function issuesView(main) {
   const stores = [...new Set(issues().map((t) => t.store))].sort();
-  main.innerHTML = `<div class="head"><div><h1>Issues</h1><div class="muted">Everything clients sent from Get help. Priority is set from the impact they picked.</div></div>
+  main.innerHTML = `<div class="head"><div><h1>Issues</h1><div class="muted">Everything clients sent from Get help. The client picks the priority, and you can change it.</div></div>
       <div class="seg"><button data-v="list" class="${F.view === 'list' ? 'on' : ''}">List</button><button data-v="board" class="${F.view === 'board' ? 'on' : ''}">Board</button></div></div>
     <div class="filters"><input id="q" placeholder="Search by ticket, summary, client or brand" value="${esc(F.q)}" aria-label="Search">
       <select data-f="status" aria-label="Status">${opt('open', 'All open', F.status)}${opt('all', 'All, including resolved', F.status)}${B.issueStatuses.map((s) => opt(s, s, F.status)).join('')}</select>
-      <select data-f="priority" aria-label="Priority">${opt('', 'Any priority', F.priority)}${[['P1', 'Urgent (P1)'], ['P2', 'High (P2)'], ['P3', 'Normal (P3)']].map(([v, l]) => opt(v, l, F.priority)).join('')}</select>
+      <select data-f="priority" aria-label="Priority">${opt('', 'Any priority', F.priority)}${Object.entries(B.priorities).map(([v, l]) => opt(v, l, F.priority)).join('')}</select>
       <select data-f="area" aria-label="Area">${opt('', 'Any area', F.area)}${B.areas.map((a) => opt(a.id, a.label, F.area)).join('')}</select>
       <select data-f="store" aria-label="Brand">${opt('', 'Any brand', F.store)}${stores.map((s) => opt(s, s, F.store)).join('')}</select>
       <select data-f="assignee" aria-label="Assignee">${opt('', 'Anyone', F.assignee)}${opt('-', 'Nobody yet', F.assignee)}${B.agents.map((a) => opt(a, a, F.assignee)).join('')}</select>
@@ -245,10 +245,11 @@ async function panel() {
   if (route().id !== id) return;
   const feature = t.type === 'feature';
   shell(`<div class="small muted">${esc(t.key)} · ${feature ? 'Feature request' : 'Issue'} · raised ${esc(when(t.created))}</div><h2>${esc(t.summary)}</h2>
-    <div class="grid2"><div><label class="flabel" for="p-status">Status</label><select id="p-status">${(feature ? B.featureStatuses : B.issueStatuses).map((s) => opt(s, s, t.status)).join('')}</select></div>
+    <div class="grid2 ${feature ? '' : 'three'}"><div><label class="flabel" for="p-status">Status</label><select id="p-status">${(feature ? B.featureStatuses : B.issueStatuses).map((s) => opt(s, s, t.status)).join('')}</select></div>
+      ${feature ? '' : `<div><label class="flabel" for="p-pri">Priority</label><select id="p-pri">${Object.entries(B.priorities).map(([k, l]) => opt(k, l, t.priority)).join('')}</select></div>`}
       <div><label class="flabel" for="p-who">Assignee</label><select id="p-who">${opt('', 'Nobody yet', t.assignee)}${B.agents.map((a) => opt(a, a, t.assignee)).join('')}</select></div></div>
     <div class="facts">${feature ? `<span class="muted">Type</span><span>${esc(t.featureKind)}</span><span class="muted">Wanted by</span><span>${t.votes} client${t.votes === 1 ? '' : 's'}</span>`
-      : `<span class="muted">Priority</span><span>${pri(t)}</span><span class="muted">First reply</span><span>${firstReply(t)}</span>${t.impact ? `<span class="muted">Impact</span><span>${esc(t.impact)}</span>` : ''}`}
+      : `<span class="muted">First reply</span><span>${firstReply(t)}</span>`}
       <span class="muted">Client</span><span>${esc(t.name)} · ${esc(t.email)}</span><span class="muted">Brand</span><span>${esc(t.store)}</span><span class="muted">Area</span><span>${esc(t.area)}</span>
       ${t.page ? `<span class="muted">OMS page</span><span>${esc(t.page)}</span>` : ''}${t.orderIds ? `<span class="muted">Order IDs</span><span>${esc(t.orderIds)}</span>` : ''}<span class="muted">Team</span><span>${esc(t.team)}</span></div>
     ${feature ? roadBox(t) : ''}
@@ -263,6 +264,7 @@ async function panel() {
   // Changing a menu must not lose a reply that is half written.
   const keep = async (body) => { const text = $('#p-reply').value; if (await post('', body) && $('#p-reply')) $('#p-reply').value = text; };
   $('#p-status').onchange = (e) => keep({ status: e.target.value });
+  if ($('#p-pri')) $('#p-pri').onchange = (e) => keep({ priority: e.target.value });
   $('#p-who').onchange = (e) => keep({ assignee: e.target.value });
   $('#p-send').onclick = async () => { const text = $('#p-reply').value.trim(); if (!text) return $('#p-reply').focus(); $('#p-send').disabled = true; if (!await post('/comments', { text })) $('#p-send').disabled = false; };
   if ($('#rb-save')) $('#rb-save').onclick = async () => {

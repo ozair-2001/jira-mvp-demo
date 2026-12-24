@@ -68,12 +68,12 @@ const UI = (() => {
     el.innerHTML = `<div class="conf">
       <div class="head"><div class="tick">✓</div><div><h2>We've got your request</h2>
         <div class="muted small">Ticket <b>${esc(r.key)}</b> · confirmation sent to ${esc(r.email)}</div></div></div>
-      <div class="boxes"><div><span class="small muted">Priority</span><b class="${r.priority}">${esc(r.priorityLabel)}</b><span class="small muted">${esc(r.impact)}</span></div>
+      <div class="boxes"><div><span class="small muted">Priority</span><b class="${r.priority}">${esc(r.priorityLabel)}</b><span class="small muted">${esc(r.area)}</span></div>
         <div><span class="small muted">First reply by</span><b>${esc(when(r.replyBy))}</b><span class="small muted">Within ${esc(r.sla)}</span></div></div>
       <b>What happens next</b>
       <ol class="steps"><li><span>1</span>An engineer on the ${esc(r.team)} team picks it up and reviews your details.</li>
         <li><span>2</span>You'll get an email for every update. Reply to it, or here, to add more info.</li>
-        <li><span>3</span>If it gets worse, for example all your orders stop, raise it as urgent.</li></ol>
+        <li><span>3</span>If it gets worse, reply on the request and we can raise the priority.</li></ol>
       <div class="actions"><button class="btn" id="c-view">View request</button><button class="btn ghost" id="c-back">${esc(backLabel)}</button></div></div>`;
     $('#c-view', el).onclick = () => onView(r.key);
     $('#c-back', el).onclick = onBack;
@@ -106,7 +106,7 @@ const UI = (() => {
         : `<span class="muted">Priority</span><span><b class="${t.priority}">${esc(t.priorityLabel)}</b> · ${t.repliedAt ? 'first reply sent ' + esc(when(t.repliedAt)) : 'first reply by ' + esc(when(t.replyBy))}</span>`}
         <span class="muted">Brand</span><span>${esc(t.store)}</span><span class="muted">Area</span><span>${esc(t.category)}</span>
         ${t.page ? `<span class="muted">OMS page</span><span>${esc(t.page)}</span>` : ''}
-        ${t.impact ? `<span class="muted">Impact</span><span>${esc(t.impact)}</span>` : ''}${t.orderIds ? `<span class="muted">Order IDs</span><span>${esc(t.orderIds)}</span>` : ''}
+        ${t.orderIds ? `<span class="muted">Order IDs</span><span>${esc(t.orderIds)}</span>` : ''}
         <span class="muted">Team</span><span>${esc(t.team)}</span></div>
       <div class="msg"><b>${esc(cfg.me.name)}</b> <span class="small muted">${esc(when(t.created))}</span><div style="white-space:pre-wrap">${esc(t.description)}</div>
         ${(t.attachments || []).length ? `<div class="chips">${t.attachments.map((a) => `<span class="chip">📎 ${esc(a)}</span>`).join('')}</div>` : ''}</div>
