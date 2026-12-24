@@ -52,7 +52,7 @@ const PAGES = [
   { name: 'User Management', group: 'Settings', area: 'access', actions: ['Create New User'], columns: ['Sr.No', 'Name', 'UserName/Email', 'Role', 'Status', 'Manage'] },
 ];
 
-// Ticket areas offered on the Get help form. kind: problem (asks for the impact) | question.
+// Ticket areas offered on the Get help form. kind: problem | question.
 const CATEGORIES = [
   { id: 'orders', kind: 'problem', label: 'Orders', desc: 'Missing orders, wrong status, editing, splitting, store pickup', example: 'e.g. Shopify orders are not showing in the OMS since this morning' },
   { id: 'courier', kind: 'problem', label: 'Couriers & shipping', desc: 'Booking failed, tracking, city mapping, packaging slips, Shipper Advice', example: 'e.g. Courier booking fails for orders to one city' },

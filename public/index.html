@@ -75,7 +75,7 @@
   .fl>label{display:block;font-weight:600;margin-bottom:6px}
   .sel2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .prio{margin-top:10px;font-size:13px;border-radius:8px;padding:8px 12px;background:#f4f3f9}
-  .prio.P1{background:#fdecec}
+  .prio.P0{background:#fdecec}
   .more2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   #drop{padding:10px 12px;text-align:left}
   .auto{display:flex;flex-wrap:wrap;gap:6px 18px;background:#f7f7fa;border-radius:10px;padding:12px 14px;margin-top:24px;font-size:13px;color:#5f6170}
@@ -155,7 +155,7 @@ const icon = (k, color = 'currentColor', size = 18) => `<svg viewBox="0 0 24 24"
 const LOGO = `<svg width="34" height="34" viewBox="0 0 34 34"><g transform="translate(17 17)">${[0, 45, 90, 135].map((r, i) => `<rect x="-4" y="-15" width="8" height="30" rx="2" fill="${['#7b5ce6', '#5b8def', '#a78bfa', '#4f46e5'][i]}" opacity=".9" transform="rotate(${r})"/>`).join('')}</g></svg>`;
 let cfg, pageName = 'Home', openGroup = null, store, lastResult = null, openKey = null;
 // Get help draft survives switching tabs, so nothing is typed twice.
-const draft = { q: '', cat: null, impact: null, desc: '', orders: '', files: [] };
+const draft = { q: '', cat: null, priority: '', desc: '', orders: '', files: [] };
 const idea = { title: '', why: '', kind: '', cat: null, files: [] };
 // Areas offered on the form: every problem area, plus a general question.
 const areas = () => cfg.categories;
@@ -241,7 +241,7 @@ function homeBody(hello) {
 
 // ---------- Get help: one full page inside the OMS ----------
 const HELP_TABS = [['new', '#help', 'Report an issue'], ['feature', '#help/feature', 'Request a feature'], ['roadmap', '#help/roadmap', 'Roadmap'], ['list', '#help/requests', 'My requests']];
-const FILL = 'Fill in the fields marked * and send. Your brand, account and page are added for you.';
+const FILL = 'Tell us what went wrong. Fields marked * are required.';
 function helpHead(tab, extra = FILL, title = 'Get help') {
   return `<div class="crumbs"><a data-back>${esc(pageName)}</a> / ${title === 'Get help' ? '' : '<a href="#help">Get help</a> / '}${esc(title)}</div>
     <div class="ph"><div><h2>${esc(title)}</h2><div class="muted">${extra}</div></div>
@@ -308,8 +308,8 @@ function newRequest(main) {
       <div class="sel2">
         <div class="fl"><label for="cat">Area <span class="req">*</span></label>
           <select id="cat">${areas().map((c) => `<option value="${c.id}" ${c.id === draft.cat ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}</select><div class="small muted" id="catdesc" style="margin-top:5px"></div></div>
-        <div class="fl" id="impwrap"><label for="imp">Impact on orders <span class="req">*</span></label>
-          <select id="imp"><option value="" ${draft.impact ? '' : 'selected'} disabled>Select impact</option>${Object.entries(cfg.impacts).map(([k, v]) => `<option value="${k}" ${k === draft.impact ? 'selected' : ''}>${esc(v.short)}</option>`).join('')}</select></div>
+        <div class="fl"><label for="pri">Priority <span class="req">*</span></label>
+          <select id="pri"><option value="" ${draft.priority ? '' : 'selected'} disabled>Select priority</option>${Object.entries(cfg.priorityLabels).map(([k, l]) => `<option value="${k}" ${k === draft.priority ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
       </div>
       <div class="prio" id="prio"></div>
       <div class="more2" style="margin-top:16px"><div class="fl" style="margin:0"><label for="orders">Order IDs <span class="opt">(optional)</span></label><input id="orders" placeholder="e.g. #10234, #10241" value="${esc(draft.orders)}"></div>
@@ -320,29 +320,26 @@ function newRequest(main) {
       <div class="send"><button class="btn" id="send">Send to support</button><span class="small muted" id="sendnote"></span></div>
     </div>
     <div><div class="panel"><h4>YOUR OPEN REQUESTS</h4><div id="mine"><span class="small muted">Loading…</span></div></div>
-      <div class="panel rt"><h4>RESPONSE TIMES</h4><div><span>${esc(cfg.impacts.down.short)}</span><b class="P1">${esc(sla.P1)}</b></div>
-        <div><span>${esc(cfg.impacts.some.short)}</span><b class="P2">${esc(sla.P2)}</b></div><div><span>${esc(cfg.impacts.none.short)}</span><b class="P3">${esc(sla.P3)}</b></div>
-        <div class="small muted" style="margin-top:10px">Priority is set from the impact you pick. You never have to choose it.</div></div></div></div>`;
+      <div class="panel rt"><h4>RESPONSE TIMES</h4>${Object.entries(cfg.priorityLabels).map(([k, l]) => `<div><b class="${k}">${esc(l)}</b><span>${esc(sla[k])}</span></div>`).join('')}</div></div></div>`;
   wireHead();
 
   const kind = () => cfg.categories.find((c) => c.id === draft.cat).kind;
   const sync = () => {
     if ($('#err')) $('#err').innerHTML = '';
-    const problem = kind() === 'problem', area = cfg.categories.find((c) => c.id === draft.cat);
+    const p = draft.priority, area = cfg.categories.find((c) => c.id === draft.cat);
     $('#catdesc').textContent = area.desc;
     $('#q').placeholder = area.example;
-    $('#impwrap').style.visibility = problem ? '' : 'hidden';
-    const p = problem ? (draft.impact ? cfg.impacts[draft.impact].priority : null) : 'P3';
-    $('#prio').className = 'prio ' + (p || '');
-    $('#prio').innerHTML = p ? `This will go in as <b>${esc(cfg.priorityLabels[p])}</b>. First reply within ${esc(cfg.sla[p])}.` : 'Priority is set from the impact you pick.';
+    $('#prio').className = 'prio ' + p;
+    $('#prio').hidden = !p;
+    $('#prio').innerHTML = p ? `<b>${esc(cfg.priorityLabels[p])}</b>: first reply within ${esc(cfg.sla[p])}.` : '';
     const send = $('#send');
-    send.className = 'btn' + (p === 'P1' ? ' red' : '');
-    send.textContent = p === 'P1' ? 'Send as urgent' : kind() === 'question' ? 'Send question' : 'Send to support';
+    send.className = 'btn' + (p === 'P0' ? ' red' : '');
+    send.textContent = p === 'P0' ? 'Send as urgent' : kind() === 'question' ? 'Send question' : 'Send to support';
     $('#sendnote').textContent = p ? `${cfg.priorityLabels[p]} · goes to the ${teamName()} team` : '';
   };
   const teamName = () => { const c = cfg.categories.find((x) => x.id === draft.cat); return c.team || cfg.defaultTeam; };
   $('#cat').onchange = (e) => { draft.cat = e.target.value; sync(); };
-  $('#imp').onchange = (e) => { draft.impact = e.target.value; sync(); };
+  $('#pri').onchange = (e) => { draft.priority = e.target.value; sync(); };
   sync();
 
   const showFix = debounce(async () => { if (!$('#q')) return; const arts = await kb(draft.q); if (!$('#fix')) return;
@@ -360,16 +357,15 @@ function newRequest(main) {
 
   $('#send').onclick = async () => {
     const err = (m) => { $('#err').innerHTML = `<div class="err">${esc(m)}</div>`; };
-    const cat = cfg.categories.find((c) => c.id === draft.cat);
     if (!draft.q.trim()) { $('#q').focus(); return err('Please add a summary.'); }
     if (!draft.desc.trim()) { $('#desc').focus(); return err('Please describe the issue.'); }
-    if (cat.kind === 'problem' && !draft.impact) return err('Please pick the impact on orders, so we can set the priority.');
+    if (!draft.priority) { $('#pri').focus(); return err('Please pick a priority.'); }
     const btn = $('#send'); btn.disabled = true; btn.textContent = 'Sending…';
     try {
       const files = await readFiles(draft.files);
-      lastResult = await api('/api/tickets', { method: 'POST', body: { category: draft.cat, impact: cat.kind === 'problem' ? draft.impact : undefined, page: pagePath(pageName), store,
+      lastResult = await api('/api/tickets', { method: 'POST', body: { category: draft.cat, priority: draft.priority, page: pagePath(pageName), store,
         summary: draft.q.trim(), description: draft.desc.trim(), orderIds: draft.orders.trim(), files } });
-      Object.assign(draft, { q: '', cat: null, impact: null, desc: '', orders: '', files: [] });
+      Object.assign(draft, { q: '', cat: null, priority: '', desc: '', orders: '', files: [] });
       location.hash = 'help/done/' + lastResult.key;
     } catch (e) { btn.disabled = false; sync(); err(e.message); }
   };

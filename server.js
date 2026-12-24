@@ -15,9 +15,12 @@ const EMAIL = process.env.JIRA_EMAIL || '';
 const TOKEN = process.env.JIRA_API_TOKEN || '';
 const LIVE = !!(BASE && EMAIL && TOKEN) && process.env.MODE !== 'mock';
 const ROUTES = parseJson(process.env.ROUTES, {});
-const PRIORITY_NAMES = parseJson(process.env.PRIORITY_NAMES, { P1: 'Highest', P2: 'High', P3: 'Medium' });
-const SLA_MINUTES = parseJson(process.env.SLA_MINUTES, { P1: 30, P2: 240, P3: 1440 });
-const PRIORITY_LABELS = { P1: 'Urgent (P1)', P2: 'High (P2)', P3: 'Normal (P3)' };
+// The client picks the priority on the form. The team can change it later.
+const PRIORITY_LABELS = { P0: 'P0 Urgent', P1: 'P1 High', P2: 'P2 Medium', P3: 'P3 Low' };
+// A .env written for the older P1 to P3 scale has no P0; its numbers mean something else now, so they are ignored.
+const perPriority = (value, defaults) => (value && value.P0 !== undefined ? { ...defaults, ...value } : defaults);
+const PRIORITY_NAMES = perPriority(parseJson(process.env.PRIORITY_NAMES, null), { P0: 'Highest', P1: 'High', P2: 'Medium', P3: 'Low' });
+const SLA_MINUTES = perPriority(parseJson(process.env.SLA_MINUTES, null), { P0: 30, P1: 240, P2: 1440, P3: 2880 });
 const CREATE_CUSTOMERS = process.env.CREATE_CUSTOMERS === 'true';
 const DEMO_MERCHANTS = parseJson(process.env.DEMO_MERCHANTS, [
   { name: 'Ayesha Khan', email: 'ayesha@demo-fashion.example', stores: ['Demo Fashion', 'Demo Fashion Kids', 'Demo Fashion UAE'] },
@@ -25,12 +28,6 @@ const DEMO_MERCHANTS = parseJson(process.env.DEMO_MERCHANTS, [
 ]).map((m) => ({ ...m, stores: m.stores || [m.store] }));
 const DATA_FILE = path.join(__dirname, 'data', LIVE ? 'tickets.json' : 'mock-tickets.json');
 
-// Impact question: "Is this stopping you from processing orders right now?" (BR-07, BR-14)
-const IMPACTS = {
-  down: { label: "Yes, I can't process any orders", hint: 'Orders are not coming in, or none can be booked or dispatched', short: 'All orders stopped', priority: 'P1' },
-  some: { label: 'Some orders are affected', hint: 'Other orders are still moving', short: 'Some orders affected', priority: 'P2' },
-  none: { label: 'No, orders are not affected', hint: 'A setting, a report, product data or a user account', short: 'Orders not affected', priority: 'P3' },
-};
 // The OMS menu, ticket areas and help articles live in oms.js.
 const { PAGES, CATEGORIES, KB } = require('./oms');
 // The client roadmap lives in roadmap.js, the invented demo tickets in sample-data.js.
@@ -52,7 +49,7 @@ function readStore() {
   let s;
   try { s = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch { s = null; }
   if (s && s.roadmap) return s;
-  if (!s) s = { tickets: LIVE ? [] : seed().map((t) => ({ ...t, priority: isFeature(t) ? null : priorityFor(t.category, t.impact) })) };
+  if (!s) s = { tickets: LIVE ? [] : seed() };
   s.roadmap = ROADMAP.ITEMS.map((x) => ({ ...x, voters: s.tickets.filter((t) => t.roadmap === x.id).map((t) => t.email) }));
   writeStore(s);
   return s;
@@ -62,20 +59,16 @@ function writeStore(s) {
   fs.writeFileSync(DATA_FILE, JSON.stringify(s, null, 2));
 }
 
-// ---------- routing & priority ----------
+// ---------- routing & reply times ----------
 function route(platform, category) {
   return ROUTES[`${platform}:${category}`] || ROUTES[platform] || ROUTES[`*:${category}`] || ROUTES.default || null;
 }
 const routeKey = (t) => (isFeature(t) ? 'feature' : t.category);
-function priorityFor(category, impact) {
-  const kind = (CATEGORIES.find((c) => c.id === category) || {}).kind;
-  if (kind === 'question') return 'P3';
-  return (IMPACTS[impact] || IMPACTS.none).priority;
-}
 function replyBy(created, priority) {
   return new Date(new Date(created).getTime() + (SLA_MINUTES[priority] || 1440) * 60000).toISOString();
 }
 const slaText = (p) => { const m = SLA_MINUTES[p]; return m < 60 ? `${m} minutes` : m < 1440 ? `${m / 60} hours` : `${m / 1440} business day${m >= 2880 ? 's' : ''}`; };
+const slaTexts = () => Object.fromEntries(Object.keys(PRIORITY_LABELS).map((k) => [k, slaText(k)]));
 function buildDescription(t) {
   if (isFeature(t)) return [t.description, '', '----', `Type: ${t.featureKind}`, `Brand: ${t.store}`, `Area: ${catLabel(t.category)}`, `OMS page: ${t.page || 'Not sure'}`,
     'Raised from: Request a feature in the OMS'].join('\n');
@@ -86,10 +79,9 @@ function buildDescription(t) {
     `Brand: ${t.store}`,
     `Area: ${catLabel(t.category)}`,
     `OMS page: ${t.page || 'Not sure'}`,
-    `Impact: ${(IMPACTS[t.impact] || {}).label || '-'}`,
     `Order IDs: ${t.orderIds || '-'}`,
     'Raised from: Get help in the OMS',
-    `Priority (set automatically from impact): ${PRIORITY_LABELS[t.priority]}`,
+    `Priority (picked by the client): ${PRIORITY_LABELS[t.priority]}`,
     `First reply due: ${new Date(replyBy(t.created, t.priority)).toUTCString()}`,
   ].join('\n');
 }
@@ -159,7 +151,7 @@ async function liveCreate(t, files) {
   }
   const key = created.issueKey;
   const warnings = [];
-  // Priority from impact (the merchant never picks it). Best effort: the field may not be editable.
+  // Best effort: the field may not be editable.
   if (t.priority) try { await jira('PUT', `/rest/api/3/issue/${key}`, { fields: { priority: { name: PRIORITY_NAMES[t.priority] } } }); }
   catch (e) { warnings.push('Priority not set in Jira: ' + e.message); }
   // Attachments
@@ -216,7 +208,7 @@ function teamTicket(s, t) {
   const replied = repliedAt(t);
   const due = isFeature(t) ? null : replyBy(t.created, t.priority);
   return { key: t.key, type: t.type || 'issue', summary: t.summary, name: t.name, email: t.email, store: t.store, page: t.page, areaId: t.category, area: catLabel(t.category),
-    impact: (IMPACTS[t.impact] || {}).short, priority: t.priority, priorityLabel: PRIORITY_LABELS[t.priority], status: statusOf(t), assignee: t.assignee || '', team: teamFor(t),
+    priority: t.priority, priorityLabel: PRIORITY_LABELS[t.priority], status: statusOf(t), assignee: t.assignee || '', team: teamFor(t),
     created: t.created, replyBy: due, repliedAt: replied, overdue: !!due && !replied && statusOf(t) !== 'Resolved' && new Date(due) < new Date(),
     featureKind: t.featureKind, votes: isFeature(t) ? (item ? item.votes : 1) : undefined, roadmap: item ? { id: item.id, title: item.title, desc: item.desc, stage: item.stage } : null };
 }
@@ -226,7 +218,7 @@ async function teamApi(req, res, p) {
   const s = readStore();
   const text = (v, max) => String(v || '').trim().slice(0, max);
   if (p === '/api/team/board' && req.method === 'GET') {
-    return json(res, 200, { me: AGENTS[0], agents: AGENTS, sample: ROADMAP.SAMPLE, issueStatuses: ISSUE_STATUSES, featureStatuses: FEATURE_STATUSES, stages: STAGES,
+    return json(res, 200, { me: AGENTS[0], agents: AGENTS, sample: ROADMAP.SAMPLE, priorities: PRIORITY_LABELS, sla: slaTexts(), issueStatuses: ISSUE_STATUSES, featureStatuses: FEATURE_STATUSES, stages: STAGES,
       areas: CATEGORIES.map(({ id, label }) => ({ id, label })), tickets: s.tickets.map((t) => teamTicket(s, t)).sort((a, b) => b.created.localeCompare(a.created)), roadmap: s.roadmap.map((x) => teamItem(s, x)) });
   }
   const m = /^\/api\/team\/tickets\/([A-Z]+-\d+)(\/comments|\/roadmap)?$/.exec(p);
@@ -240,6 +232,10 @@ async function teamApi(req, res, p) {
       if (b.status !== undefined) {
         if (!(isFeature(t) ? FEATURE_STATUSES : ISSUE_STATUSES).includes(b.status)) return json(res, 400, { error: 'Unknown status' });
         t.status = b.status; followStatus(s, t);
+      }
+      if (b.priority !== undefined) {
+        if (isFeature(t) || !PRIORITY_LABELS[b.priority]) return json(res, 400, { error: 'Unknown priority' });
+        t.priority = b.priority;
       }
       if (b.assignee !== undefined) t.assignee = AGENTS.includes(b.assignee) ? b.assignee : '';
     } else if (m[2] === '/comments') {
@@ -294,8 +290,8 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/config' && req.method === 'GET') {
       return json(res, 200, { mode: LIVE ? 'live' : 'mock', site: LIVE ? BASE : null, merchants: DEMO_MERCHANTS.map(({ name, email, stores }) => ({ name, email, stores })),
         me: session(req) || null, omsPages: PAGES, defaultTeam: DEFAULT_TEAM,
-        categories: CATEGORIES, impacts: IMPACTS, featureKinds: FEATURE_KINDS, featureTeam: FEATURE_TEAM, featureStatuses: FEATURE_STATUSES, sampleRoadmap: ROADMAP.SAMPLE,
-        sla: Object.fromEntries(Object.keys(SLA_MINUTES).map((k) => [k, slaText(k)])), priorityLabels: PRIORITY_LABELS });
+        categories: CATEGORIES, featureKinds: FEATURE_KINDS, featureTeam: FEATURE_TEAM, featureStatuses: FEATURE_STATUSES, sampleRoadmap: ROADMAP.SAMPLE,
+        sla: slaTexts(), priorityLabels: PRIORITY_LABELS });
     }
     if (p === '/api/login' && req.method === 'POST') {
       const { email } = await body(req);
@@ -331,14 +327,14 @@ const server = http.createServer(async (req, res) => {
         const feature = b.type === 'feature';
         if (!cat || !String(b.summary || '').trim() ) return json(res, 400, { error: feature ? 'Please tell us what you would like to do.' : 'Please tell us what is going on.' });
         if (feature && !FEATURE_KINDS.includes(b.featureKind)) return json(res, 400, { error: 'Please pick the type of request.' });
-        if (!feature && cat.kind === 'problem' && !IMPACTS[b.impact]) return json(res, 400, { error: 'Tell us whether this is stopping you from processing orders.' });
+        if (!feature && !PRIORITY_LABELS[b.priority]) return json(res, 400, { error: 'Please pick a priority.' });
         // The brand must be one of the signed-in merchant's own brands.
         const store = me.stores.includes(b.store) ? b.store : me.stores[0];
         const t = { type: feature ? 'feature' : 'issue', name: me.name, email: me.email, store, platform: PLATFORM, category: b.category,
-          impact: !feature && cat.kind === 'problem' ? b.impact : null, summary: String(b.summary).trim().slice(0, 250), description: String(b.description || '').trim() || '(No extra details given)',
+          summary: String(b.summary).trim().slice(0, 250), description: String(b.description || '').trim() || '(No extra details given)',
           orderIds: b.orderIds || '', page: String(b.page || '').slice(0, 100), created: new Date().toISOString() };
         if (feature) t.featureKind = b.featureKind;
-        t.priority = feature ? null : priorityFor(t.category, t.impact);
+        t.priority = feature ? null : b.priority;
         t.route = route(t.platform, routeKey(t));
         const files = Array.isArray(b.files) ? b.files.slice(0, 5) : [];
         let result;
@@ -354,7 +350,7 @@ const server = http.createServer(async (req, res) => {
         console.log(`[ticket] ${t.key} ${t.priority || 'feature'} ${t.platform}/${t.category} for ${t.email}${LIVE ? '' : ' (mock)'}`);
         for (const w of result.warnings || []) console.warn(`[warn] ${t.key}: ${w}`);
         if (feature) return json(res, 201, { key: t.key, type: 'feature', summary: t.summary, team: teamFor(t), status: result.status, link: t.link, mode: LIVE ? 'live' : 'mock' });
-        return json(res, 201, { key: t.key, priority: t.priority, priorityLabel: PRIORITY_LABELS[t.priority], impact: (IMPACTS[t.impact] || {}).short || catLabel(t.category),
+        return json(res, 201, { key: t.key, priority: t.priority, priorityLabel: PRIORITY_LABELS[t.priority], area: catLabel(t.category),
           replyBy: replyBy(t.created, t.priority), sla: slaText(t.priority), team: teamFor(t), email: me.email, status: result.status, link: t.link, mode: LIVE ? 'live' : 'mock' });
       }
       if (p === '/api/tickets' && req.method === 'GET') {
@@ -373,8 +369,7 @@ const server = http.createServer(async (req, res) => {
         if (!t) return json(res, 404, { error: 'Not found' });
         if (!m[2] && req.method === 'GET') {
           const base = { key: t.key, type: t.type || 'issue', featureKind: t.featureKind, summary: t.summary, description: t.description, orderIds: t.orderIds, priority: t.priority, priorityLabel: PRIORITY_LABELS[t.priority],
-            replyBy: isFeature(t) ? null : replyBy(t.created, t.priority), team: teamFor(t), page: t.page, category: catLabel(t.category), store: t.store, created: t.created,
-            impact: (IMPACTS[t.impact] || {}).short };
+            replyBy: isFeature(t) ? null : replyBy(t.created, t.priority), team: teamFor(t), page: t.page, category: catLabel(t.category), store: t.store, created: t.created };
           if (LIVE) return json(res, 200, { ...base, ...(await liveDetail(t.key)) });
           return json(res, 200, { ...base, status: statusOf(t), repliedAt: repliedAt(t), onRoadmap: s.roadmap.some((x) => x.id === t.roadmap && x.stage !== 'hidden'), comments: commentsOf(t), attachments: t.attachments || [] });
         }

@@ -41,7 +41,8 @@ Open the link in one tab and the same link with `/team` in a second tab.
 
 1. Client tab: open **Orders > Order Management**, then **Get help**. The area is already set to Orders.
 2. Type "order missing" as the summary: help articles appear. Click one to read the steps.
-3. Describe the issue, pick **All orders stopped** as the impact and send. It goes in as Urgent (P1) with a first-reply time.
+3. Describe the issue, pick **P0 Urgent** as the priority and send. The confirmation shows when support will first reply.
+   The scale is P0 Urgent, P1 High, P2 Medium, P3 Low, and the team can change it later.
 4. Team tab: the ticket appears by itself under **Issues** within about 5 seconds. Open it, reply, change the status.
 5. Client tab: **My requests** shows the reply and the new status.
 
@@ -69,7 +70,7 @@ added by mistake; remove it to go live.
 3. `node server.js --discover` lists service desk and request type ids; put them in `ROUTES`.
 4. Add the demo merchant emails as customers of that space, or set `CREATE_CUSTOMERS=true` with a Jira admin account.
 5. `node server.js`: the badge says **LIVE Jira**. Tickets are raised in Jira on the merchant's behalf
-   (`raiseOnBehalfOf`), priority is set from impact, attachments uploaded, and replies sync both ways.
+   (`raiseOnBehalfOf`), the priority the client picked is set, attachments uploaded, and replies sync both ways.
 
 Merchant replies in live mode are posted by the token's account with the merchant's name in front,
 because the JSM API has no "comment on behalf of".
@@ -80,4 +81,4 @@ because the team would work in Jira. Roadmap votes are kept in this app's own fi
 ## Not in this demo
 
 Real OMS login · real knowledge base search (15 short articles are built in) · separate Jira custom fields for
-brand/page/impact (they go into the description) · a database (JSON file in `data/`).
+brand/page (they go into the description) · a database (JSON file in `data/`).
